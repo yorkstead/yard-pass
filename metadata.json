@@ -2,5 +2,5 @@
   "name": "YardPass — Equipment Rental Return & Fuel Sign-Off",
   "description": "Fast mobile walkaround check-ins, automated fuel & hour delta calculations, and zero-login customer sign-offs for equipment rental yards.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }
