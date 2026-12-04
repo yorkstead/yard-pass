@@ -28,6 +28,11 @@
 - [x] T017 Write `AGENTS.md`
 
 ## Verification
-- [ ] T018 Clean checkout: `bun install --frozen-lockfile`, `bun run verify`, `bun audit`; paste real output into the PR
+- [x] T018 Clean checkout: `bun install --frozen-lockfile`, `bun run verify` (15 tests pass, 0 lint errors, 8 `<img>` warnings, build) and `bun audit` (clean), 2026-12-04
 - [ ] T019 Browser check of all four views, light and dark, and certificate print preview
 - [ ] T020 Open the PR; Brandon merges
+
+## Notes, 2026-12-04
+- Merged into local `main` without a PR at Brandon's request; T020 does not apply unless a PR is opened.
+- T019 partial: dispatch board, walkaround step 1 and certificate checked in light mode, customer view in dark mode. Print preview and other combinations not checked.
+- CI has not run; `main` had not been pushed.
