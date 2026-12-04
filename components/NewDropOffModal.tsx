@@ -40,6 +40,7 @@ export function NewDropOffModal({ equipmentList, onAddContract, onClose }: NewDr
       outgoingFuelPercent: 100,
       outgoingNotes: 'Standard 4-day utility rental check-in.',
       status: 'at_gate_pending',
+      arrivedAt: new Date().toISOString(),
     };
 
     onAddContract(newContract);

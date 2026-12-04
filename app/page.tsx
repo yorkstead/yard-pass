@@ -57,9 +57,32 @@ export default function Page() {
   const activeCheckIn = checkIns.find((c) => c.contractId === activeContract?.id);
 
   // Handlers
+  const canEditWalkaround = (contractId: string) => {
+    const contract = contracts.find((c) => c.id === contractId);
+    if (!contract || contract.status === 'signed_and_closed') return false;
+    const checkIn = checkIns.find((c) => c.contractId === contractId);
+    return checkIn?.status !== 'reconciled';
+  };
+
   const handleStartWalkaround = (contractId: string) => {
+    if (!canEditWalkaround(contractId)) return;
     setActiveContractId(contractId);
     setCurrentView('walkaround');
+  };
+
+  // The walkaround tab must never open a signed record. If the current test
+  // target is already closed, fall back to the next return that can be edited.
+  const openWalkaroundView = () => {
+    const preferred =
+      contracts.find((c) => c.id === activeContractId && canEditWalkaround(c.id)) ||
+      contracts.find((c) => c.status === 'at_gate_pending' && canEditWalkaround(c.id)) ||
+      contracts.find((c) => c.status === 'out_in_field' && canEditWalkaround(c.id)) ||
+      contracts.find((c) => canEditWalkaround(c.id));
+
+    if (preferred) {
+      setActiveContractId(preferred.id);
+      setCurrentView('walkaround');
+    }
   };
 
   const handleOpenCustomerView = (contractId: string) => {
@@ -73,6 +96,16 @@ export default function Page() {
   };
 
   const handleWalkaroundComplete = (newCheckIn: ReturnCheckIn) => {
+    // A signed record is immutable. Never let a second walkaround overwrite it.
+    const existingCheckIn = checkIns.find((c) => c.contractId === newCheckIn.contractId);
+    const existingContract = contracts.find((c) => c.id === newCheckIn.contractId);
+    if (
+      existingCheckIn?.status === 'reconciled' ||
+      existingContract?.status === 'signed_and_closed'
+    ) {
+      return;
+    }
+
     setCheckIns((prev) => {
       const filtered = prev.filter((c) => c.contractId !== newCheckIn.contractId);
       return [...filtered, newCheckIn];
@@ -86,6 +119,8 @@ export default function Page() {
               ...c,
               checkInId: newCheckIn.id,
               status: newCheckIn.status === 'reconciled' ? 'signed_and_closed' : 'at_gate_pending',
+              returnDate:
+                newCheckIn.status === 'reconciled' ? newCheckIn.timestamp : c.returnDate,
             }
           : c
       )
@@ -100,13 +135,13 @@ export default function Page() {
   };
 
   const handleCustomerSignComplete = (signatureDataUrl: string, signeeName: string) => {
-    if (!activeCheckIn) return;
+    if (!activeCheckIn || activeCheckIn.status === 'reconciled') return;
 
     const updatedCheckIn: ReturnCheckIn = {
       ...activeCheckIn,
       customerSignature: signatureDataUrl,
       signedBy: signeeName,
-      signedAt: new Date().toISOString().replace('T', ' ').slice(0, 16),
+      signedAt: new Date().toISOString(),
       status: 'reconciled',
     };
 
@@ -120,6 +155,7 @@ export default function Page() {
           ? {
               ...c,
               status: 'signed_and_closed',
+              returnDate: activeCheckIn.timestamp,
             }
           : c
       )
@@ -166,10 +202,7 @@ export default function Page() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setActiveContractId('rc-10482');
-                setCurrentView('walkaround');
-              }}
+              onClick={openWalkaroundView}
               className={`hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 ${
                 currentView === 'walkaround' ? 'text-amber-600 dark:text-amber-400' : ''
               }`}
@@ -255,7 +288,7 @@ export default function Page() {
               </button>
               <button
                 type="button"
-                onClick={() => setCurrentView('walkaround')}
+                onClick={openWalkaroundView}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
                   currentView === 'walkaround'
                     ? 'bg-amber-500 text-slate-950 font-bold'
@@ -311,8 +344,10 @@ export default function Page() {
         {/* VIEW 2: Mobile Yard Walkaround */}
         {currentView === 'walkaround' && (
           <MobileWalkaround
+            key={activeContract.id}
             contract={activeContract}
             equipment={activeEquipment}
+            existingCheckIn={activeCheckIn}
             onComplete={handleWalkaroundComplete}
             onCancel={() => setCurrentView('dispatch')}
           />
@@ -323,6 +358,7 @@ export default function Page() {
           <div>
             {activeCheckIn ? (
               <CustomerApprovalPortal
+                key={activeContract.id}
                 checkIn={activeCheckIn}
                 contract={activeContract}
                 equipment={activeEquipment}
@@ -356,6 +392,7 @@ export default function Page() {
           <div>
             {activeCheckIn ? (
               <ReturnSettlementCertificate
+                key={activeContract.id}
                 checkIn={activeCheckIn}
                 contract={activeContract}
                 equipment={activeEquipment}

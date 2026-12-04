@@ -12,6 +12,7 @@ interface SignatureCanvasProps {
 
 export function SignatureCanvas({ onSave, onClear, initialSignature, signeeName }: SignatureCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const hasDrawnRef = useRef(Boolean(initialSignature));
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasDrawn, setHasDrawn] = useState(Boolean(initialSignature));
   const [lastPoint, setLastPoint] = useState<{ x: number; y: number } | null>(null);
@@ -83,6 +84,7 @@ export function SignatureCanvas({ onSave, onClear, initialSignature, signeeName 
     ctx.stroke();
 
     setLastPoint(coords);
+    hasDrawnRef.current = true;
     setHasDrawn(true);
   };
 
@@ -91,7 +93,7 @@ export function SignatureCanvas({ onSave, onClear, initialSignature, signeeName 
     setIsDrawing(false);
     setLastPoint(null);
     const canvas = canvasRef.current;
-    if (canvas && hasDrawn) {
+    if (canvas && hasDrawnRef.current) {
       onSave(canvas.toDataURL('image/png'));
     }
   };
@@ -102,6 +104,7 @@ export function SignatureCanvas({ onSave, onClear, initialSignature, signeeName 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    hasDrawnRef.current = false;
     setHasDrawn(false);
     onClear?.();
   };
@@ -125,6 +128,7 @@ export function SignatureCanvas({ onSave, onClear, initialSignature, signeeName 
     ctx.bezierCurveTo(280, rect.height * 0.35, 300, rect.height * 0.6, 330, rect.height * 0.55);
     ctx.stroke();
 
+    hasDrawnRef.current = true;
     setHasDrawn(true);
     onSave(canvas.toDataURL('image/png'));
   };

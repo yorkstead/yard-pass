@@ -87,6 +87,7 @@ export const INITIAL_CONTRACTS: RentalContract[] = [
     outgoingFuelPercent: 100,
     outgoingNotes: 'Clean return requested. Bucket teeth inspected 100%. Tracks cleaned before dispatch.',
     status: 'at_gate_pending', // Dropping off right now!
+    arrivedAt: '2026-03-28T21:42:00.000Z',
   },
   {
     id: 'rc-10479',
@@ -119,6 +120,7 @@ export const INITIAL_CONTRACTS: RentalContract[] = [
     outgoingFuelPercent: 100,
     outgoingNotes: 'Annual safety cert current. Harness tie-off points inspected.',
     status: 'at_gate_pending',
+    arrivedAt: '2026-03-31T18:10:00.000Z',
   },
   {
     id: 'rc-10450',
@@ -129,7 +131,7 @@ export const INITIAL_CONTRACTS: RentalContract[] = [
     email: 'tvance@peakflatwork.com',
     checkoutDate: '2026-03-29',
     dueDate: '2026-03-30',
-    returnDate: '2026-03-30 16:45',
+    returnDate: '2026-03-30T22:45:00.000Z',
     equipmentId: 'eq-mikasa-compactor',
     outgoingMeterHours: 304.0,
     maxContractHours: 8.0,
@@ -145,7 +147,7 @@ export const INITIAL_CHECKINS: ReturnCheckIn[] = [
     id: 'chk-sample-compactor',
     contractId: 'rc-10450',
     equipmentId: 'eq-mikasa-compactor',
-    timestamp: '2026-03-30 16:45',
+    timestamp: '2026-03-30T22:45:00.000Z',
     techName: 'Marcus Cole (Yard Lead)',
     returnMeterHours: 312.0,
     returnFuelPercent: 50,
@@ -161,12 +163,12 @@ export const INITIAL_CHECKINS: ReturnCheckIn[] = [
         viewAngle: 'front',
         label: 'Front Exciter Plate',
         url: '/images/hour_and_fuel_meter_1796336750247.jpg',
-        timestamp: '2026-03-30 16:42',
+        timestamp: '2026-03-30T22:42:00.000Z',
         hasDamage: false,
       },
     ],
     customerSignature: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="100"><path d="M 20 60 Q 50 10, 80 50 T 140 40 T 200 65 T 260 30" stroke="%231e293b" stroke-width="3" fill="none"/></svg>',
-    signedAt: '2026-03-30 16:48',
+    signedAt: '2026-03-30T22:48:00.000Z',
     signedBy: 'Tyler Vance',
     approvalMethod: 'customer_phone_link',
     status: 'reconciled',
@@ -175,13 +177,24 @@ export const INITIAL_CHECKINS: ReturnCheckIn[] = [
 ];
 
 // Calculation Helpers
-export function calculateFuelDeficit(tankCapacityGallons: number, returnPercent: number): number {
-  const fractionDeficit = Math.max(0, (100 - returnPercent) / 100);
+export function calculateFuelDeficit(
+  tankCapacityGallons: number,
+  returnPercent: number,
+  outgoingPercent = 100
+): number {
+  const checkoutLevel = Math.max(0, Math.min(100, outgoingPercent));
+  const returnLevel = Math.max(0, Math.min(100, returnPercent));
+  const fractionDeficit = Math.max(0, (checkoutLevel - returnLevel) / 100);
   return Number((tankCapacityGallons * fractionDeficit).toFixed(2));
 }
 
-export function calculateFuelCost(tankCapacityGallons: number, returnPercent: number, pricePerGallon: number): number {
-  const gallons = calculateFuelDeficit(tankCapacityGallons, returnPercent);
+export function calculateFuelCost(
+  tankCapacityGallons: number,
+  returnPercent: number,
+  pricePerGallon: number,
+  outgoingPercent = 100
+): number {
+  const gallons = calculateFuelDeficit(tankCapacityGallons, returnPercent, outgoingPercent);
   return Number((gallons * pricePerGallon).toFixed(2));
 }
 
