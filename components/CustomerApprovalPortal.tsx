@@ -331,7 +331,6 @@ export function CustomerApprovalPortal({
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-xs uppercase tracking-wider text-slate-400">Total Settlement Surcharges</span>
-                <p className="text-[11px] text-slate-400 mt-0.5">Applied to credit card on file / open billing account</p>
               </div>
               <div className="text-2xl font-mono font-bold text-amber-400 tabular-nums">
                 ${totalSurcharges.toFixed(2)}
@@ -372,8 +371,8 @@ export function CustomerApprovalPortal({
               </div>
 
               {checkIn.customerSignature && (
-                <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 max-w-xs">
-                  <span className="text-[10px] text-slate-400 font-mono block mb-1">Customer Digital Signature</span>
+                <div className="p-3 bg-white rounded-xl border border-slate-200 dark:border-slate-800 max-w-xs">
+                  <span className="text-[10px] text-slate-500 font-mono block mb-1">Customer Digital Signature</span>
                   <img src={checkIn.customerSignature} alt="Customer Signature" className="h-16 w-auto" />
                 </div>
               )}

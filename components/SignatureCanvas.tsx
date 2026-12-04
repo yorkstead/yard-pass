@@ -135,7 +135,7 @@ export function SignatureCanvas({ onSave, onClear, initialSignature, signeeName 
 
   return (
     <div className="space-y-3">
-      <div className="relative rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 overflow-hidden shadow-inner">
+      <div className="relative rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 overflow-hidden shadow-inner">
         <canvas
           ref={canvasRef}
           onMouseDown={startDrawing}

@@ -35,4 +35,4 @@
 ## Notes, 2026-12-04
 - Merged into local `main` without a PR at Brandon's request; T020 does not apply unless a PR is opened.
 - T019 partial: dispatch board, walkaround step 1 and certificate checked in light mode, customer view in dark mode. Print preview and other combinations not checked.
-- CI has not run; `main` had not been pushed.
+- `main` pushed on 2026-12-04; the CI run passed (https://github.com/yorkstead/yardpass/actions/runs/47346677292).
