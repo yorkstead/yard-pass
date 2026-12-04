@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { ReturnCheckIn, RentalContract, EquipmentAsset } from '@/lib/types';
+import { formatDateTime, formatTime } from '@/lib/utils';
 import { SignatureCanvas } from './SignatureCanvas';
 import {
   CheckCircle2,
@@ -121,7 +122,7 @@ export function CustomerApprovalPortal({
             <span>·</span>
             <div className="flex items-center gap-1.5">
               <Calendar className="size-3.5 text-slate-400" />
-              <span>Checked in: {checkIn.timestamp}</span>
+              <span>Checked in: {formatDateTime(checkIn.timestamp)}</span>
             </div>
           </div>
         </div>
@@ -204,7 +205,7 @@ export function CustomerApprovalPortal({
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span className="flex items-center gap-1.5 font-medium">
                     <Fuel className="size-4 text-amber-500" />
-                    Diesel Fuel Level
+                    {equipment.fuelType === 'diesel' ? 'Diesel' : 'Unleaded'} Fuel Level
                   </span>
                   <span className="font-mono">Pump Rate: ${equipment.fuelPricePerGallon.toFixed(2)}/gal</span>
                 </div>
@@ -212,7 +213,7 @@ export function CustomerApprovalPortal({
                   <div>
                     <div className="text-xs text-slate-400">Checkout → Return</div>
                     <div className="text-lg font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                      100% → {checkIn.returnFuelPercent}%
+                      {contract.outgoingFuelPercent}% → {checkIn.returnFuelPercent}%
                     </div>
                   </div>
                   <div className="text-right">
@@ -224,7 +225,7 @@ export function CustomerApprovalPortal({
                 </div>
                 {checkIn.calculatedFuelDeficitGallons > 0 && (
                   <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
-                    {checkIn.calculatedFuelDeficitGallons.toFixed(2)} gal refill required to return tank to 100%.
+                    {checkIn.calculatedFuelDeficitGallons.toFixed(2)} gal refill required to return tank to the {contract.outgoingFuelPercent}% checkout level.
                   </p>
                 )}
               </div>
@@ -243,22 +244,56 @@ export function CustomerApprovalPortal({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {checkIn.photos.map((photo) => (
-                <div
-                  key={photo.viewAngle}
-                  className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-950 group relative"
-                >
-                  <img
-                    src={photo.url}
-                    alt={photo.label}
-                    className="aspect-square object-cover w-full group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex flex-col justify-end p-2.5">
-                    <span className="text-[11px] font-semibold text-white truncate">{photo.label}</span>
-                    <span className="text-[9px] font-mono text-slate-300">{photo.timestamp}</span>
+              {checkIn.photos.map((photo) => {
+                const photoPins = checkIn.damageAnnotations.filter(
+                  (annotation) => annotation.viewAngle === photo.viewAngle
+                );
+                return (
+                  <div
+                    key={photo.viewAngle}
+                    className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-950 group relative"
+                  >
+                    {photo.url ? (
+                      <img
+                        src={photo.url}
+                        alt={photo.label}
+                        className="aspect-square object-cover w-full group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="aspect-square w-full flex items-center justify-center bg-slate-900 text-[10px] text-slate-400 text-center px-2">
+                        No photo captured
+                      </div>
+                    )}
+
+                    {/* Damage pins recorded by the yard attendant */}
+                    <div className="absolute inset-0 pointer-events-none z-10">
+                      {photoPins.map((pin) => (
+                        <span
+                          key={pin.id}
+                          title={pin.title}
+                          style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }}
+                          className={`absolute -translate-x-1/2 -translate-y-1/2 size-5 rounded-full flex items-center justify-center text-white text-[9px] font-bold shadow-lg border-2 border-white ${
+                            pin.severity === 'safety_critical'
+                              ? 'bg-red-600'
+                              : pin.severity === 'repair_needed'
+                              ? 'bg-orange-600'
+                              : 'bg-amber-500 text-slate-950'
+                          }`}
+                        >
+                          !
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex flex-col justify-end p-2.5">
+                      <span className="text-[11px] font-semibold text-white truncate">{photo.label}</span>
+                      <span className="text-[9px] font-mono text-slate-300">
+                        {photo.timestamp ? formatTime(photo.timestamp) : 'No timestamp'}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -331,7 +366,7 @@ export function CustomerApprovalPortal({
                     Return Condition Authorized
                   </h4>
                   <p className="text-xs text-slate-600 dark:text-slate-400">
-                    Signed by <strong>{checkIn.signedBy || contract.customerName}</strong> on {checkIn.signedAt || checkIn.timestamp}
+                    Signed by <strong>{checkIn.signedBy || contract.customerName}</strong> on {formatDateTime(checkIn.signedAt || checkIn.timestamp)}
                   </p>
                 </div>
               </div>

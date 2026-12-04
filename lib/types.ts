@@ -37,6 +37,7 @@ export interface RentalContract {
   outgoingNotes: string;
   status: ContractStatus;
   checkInId?: string;
+  arrivedAt?: string;
 }
 
 export interface DamageAnnotation {

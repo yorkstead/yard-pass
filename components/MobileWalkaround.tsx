@@ -14,6 +14,7 @@ import {
   calculateHourCost,
   calculateHourOverage,
 } from '@/lib/sample-data';
+import { formatTime } from '@/lib/utils';
 import { DamagePinModal } from './DamagePinModal';
 import { SignatureCanvas } from './SignatureCanvas';
 import {
@@ -36,6 +37,7 @@ import {
 interface MobileWalkaroundProps {
   contract: RentalContract;
   equipment: EquipmentAsset;
+  existingCheckIn?: ReturnCheckIn;
   onComplete: (checkIn: ReturnCheckIn) => void;
   onCancel: () => void;
 }
@@ -65,81 +67,134 @@ function createAccessToken(): string {
 }
 
 function getCurrentTimestamp(): string {
-  return new Date().toISOString().replace('T', ' ').slice(0, 16);
+  return new Date().toISOString();
 }
 
-function getInitialPhotos(equipmentImage: string): InspectionPhoto[] {
-  return [
-    {
-      viewAngle: 'front',
-      label: 'Front Bucket & Boom',
-      url: equipmentImage,
-      timestamp: '14:20',
-      hasDamage: false,
-    },
-    {
-      viewAngle: 'cab',
-      label: 'Cab & Operator Controls',
-      url: '/images/hour_and_fuel_meter_1796336750247.jpg',
-      timestamp: '14:22',
-      hasDamage: false,
-    },
-    {
-      viewAngle: 'tracks',
-      label: 'Tracks & Undercarriage',
-      url: '/images/skid_steer_loader_1796336749144.jpg',
-      timestamp: '14:24',
-      hasDamage: false,
-    },
-    {
-      viewAngle: 'rear',
-      label: 'Rear Hood & Engine Access',
-      url: '/images/boom_lift_return_1796336750494.jpg',
-      timestamp: '14:25',
-      hasDamage: false,
-    },
-  ];
+const PHOTO_SLOTS: Array<Pick<InspectionPhoto, 'viewAngle' | 'label'>> = [
+  { viewAngle: 'front', label: 'Front Bucket & Boom' },
+  { viewAngle: 'cab', label: 'Cab & Operator Controls' },
+  { viewAngle: 'tracks', label: 'Tracks & Undercarriage' },
+  { viewAngle: 'rear', label: 'Rear Hood & Engine Access' },
+];
+
+function getInitialPhotos(): InspectionPhoto[] {
+  return PHOTO_SLOTS.map((slot) => ({
+    ...slot,
+    url: '',
+    timestamp: '',
+    hasDamage: false,
+  }));
 }
 
-export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: MobileWalkaroundProps) {
+function getDemoPhotos(equipmentImage: string): InspectionPhoto[] {
+  const urls: Record<InspectionPhoto['viewAngle'], string> = {
+    front: equipmentImage,
+    cab: '/images/hour_and_fuel_meter_1796336750247.jpg',
+    tracks: '/images/skid_steer_loader_1796336749144.jpg',
+    rear: '/images/boom_lift_return_1796336750494.jpg',
+  };
+
+  return PHOTO_SLOTS.map((slot) => ({
+    ...slot,
+    url: urls[slot.viewAngle],
+    timestamp: getCurrentTimestamp(),
+    hasDamage: false,
+  }));
+}
+
+export function MobileWalkaround({
+  contract,
+  equipment,
+  existingCheckIn,
+  onComplete,
+  onCancel,
+}: MobileWalkaroundProps) {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
 
-  // Step 1: Meter hours
-  const [returnMeter, setReturnMeter] = useState<number>(
-    Number((contract.outgoingMeterHours + 16.5).toFixed(1))
+  // Step 1: Meter hours. Nothing is assumed until the attendant enters a reading.
+  const [returnMeter, setReturnMeter] = useState<number | null>(
+    existingCheckIn?.returnMeterHours ?? null
   );
 
-  // Step 2: Fuel level
-  const [fuelPercent, setFuelPercent] = useState<number>(50);
+  // Step 2: Fuel level. Nothing is assumed until the attendant selects a level.
+  const [fuelPercent, setFuelPercent] = useState<number | null>(
+    existingCheckIn?.returnFuelPercent ?? null
+  );
 
-  // Step 3: Photos & Damage Annotations
+  // Step 3: Photos & Damage Annotations. Photos must be captured for this return.
   const [photos, setPhotos] = useState<InspectionPhoto[]>(() =>
-    getInitialPhotos(equipment.previewImage)
+    existingCheckIn?.photos?.length ? existingCheckIn.photos : getInitialPhotos()
   );
 
   const [activePhotoIndex, setActivePhotoIndex] = useState<number>(0);
-  const [damageAnnotations, setDamageAnnotations] = useState<DamageAnnotation[]>([]);
+  const [damageAnnotations, setDamageAnnotations] = useState<DamageAnnotation[]>(
+    existingCheckIn?.damageAnnotations ?? []
+  );
   const [pendingPinCoords, setPendingPinCoords] = useState<{ x: number; y: number } | null>(null);
-  const [techNotes, setTechNotes] = useState<string>('');
+  const [techNotes, setTechNotes] = useState<string>(existingCheckIn?.damageNotes ?? '');
 
   // Step 4: Sign-off method
-  const [approvalChoice, setApprovalChoice] = useState<'link' | 'glass'>('link');
-  const [customerSignature, setCustomerSignature] = useState<string>('');
-  const [customerNameInput, setCustomerNameInput] = useState<string>(contract.customerName);
+  const [approvalChoice, setApprovalChoice] = useState<'link' | 'glass'>(
+    existingCheckIn?.approvalMethod === 'tech_on_glass' ? 'glass' : 'link'
+  );
+  const [customerSignature, setCustomerSignature] = useState<string>(
+    existingCheckIn?.customerSignature ?? ''
+  );
+  const [customerNameInput, setCustomerNameInput] = useState<string>(
+    existingCheckIn?.signedBy || contract.customerName
+  );
 
   // Calculations
-  const hoursUsed = Math.max(0, returnMeter - contract.outgoingMeterHours);
-  const hourOverage = calculateHourOverage(contract.outgoingMeterHours, returnMeter, contract.maxContractHours);
+  const hoursUsed =
+    returnMeter !== null && Number.isFinite(returnMeter)
+      ? returnMeter - contract.outgoingMeterHours
+      : null;
+  const meterError = hoursUsed !== null && hoursUsed < 0;
+  const step1Valid = hoursUsed !== null && !meterError;
+
+  const hourOverage = step1Valid
+    ? calculateHourOverage(contract.outgoingMeterHours, returnMeter as number, contract.maxContractHours)
+    : 0;
   const hourOverageCost = calculateHourCost(hourOverage, equipment.hourRateOvertime);
 
-  const fuelDeficitGallons = calculateFuelDeficit(equipment.fuelTankCapacityGallons, fuelPercent);
-  const fuelCost = calculateFuelCost(equipment.fuelTankCapacityGallons, fuelPercent, equipment.fuelPricePerGallon);
+  const fuelDeficitGallons =
+    fuelPercent === null
+      ? 0
+      : calculateFuelDeficit(
+          equipment.fuelTankCapacityGallons,
+          fuelPercent,
+          contract.outgoingFuelPercent
+        );
+  const fuelCost =
+    fuelPercent === null
+      ? 0
+      : calculateFuelCost(
+          equipment.fuelTankCapacityGallons,
+          fuelPercent,
+          equipment.fuelPricePerGallon,
+          contract.outgoingFuelPercent
+        );
 
   const damageTotal = damageAnnotations.reduce((sum, item) => sum + item.estimatedCost, 0);
   const totalSettlementFees = fuelCost + hourOverageCost + damageTotal;
 
+  const allPhotosCaptured = photos.every((photo) => Boolean(photo.url));
+  const step2Valid = step1Valid && fuelPercent !== null;
+  const step3Valid = step2Valid && allPhotosCaptured;
+  const glassSignatureMissing = approvalChoice === 'glass' && !customerSignature;
+  const glassNameMissing = approvalChoice === 'glass' && !customerNameInput.trim();
+  const canSubmit = step3Valid && !glassSignatureMissing && !glassNameMissing;
+
+  const canOpenStep = (step: number) => {
+    if (step === 1) return true;
+    if (step === 2) return step1Valid;
+    if (step === 3) return step2Valid;
+    return step3Valid;
+  };
+
   // Handlers
   const handlePhotoClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!photos[activePhotoIndex].url) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
     const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
@@ -155,7 +210,7 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
       setPhotos((prev) =>
         prev.map((p, i) =>
           i === index
-            ? { ...p, url, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
+            ? { ...p, url, timestamp: getCurrentTimestamp() }
             : p
         )
       );
@@ -166,6 +221,7 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
   const handleApplyRealisticMockYardData = () => {
     setReturnMeter(Number((contract.outgoingMeterHours + 28.5).toFixed(1)));
     setFuelPercent(37.5); // 3/8 tank
+    setPhotos(getDemoPhotos(equipment.previewImage));
     setTechNotes('Equipment returned covered in dry clay; wash fee waived. Slight wear on right outer track cleat.');
     setDamageAnnotations([
       {
@@ -192,8 +248,19 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
   };
 
   const handleFinalSubmit = () => {
+    // A reconciled record is immutable; never overwrite it from this screen.
+    if (existingCheckIn?.status === 'reconciled' || contract.status === 'signed_and_closed') {
+      return;
+    }
+
+    // Do not let a return close unless the readings, photos and chosen
+    // sign-off path are actually complete.
+    if (!canSubmit || returnMeter === null || fuelPercent === null) return;
+
+    const signedOnGlass = approvalChoice === 'glass';
+
     const newCheckIn: ReturnCheckIn = {
-      id: createCheckInId(),
+      id: existingCheckIn?.id ?? createCheckInId(),
       contractId: contract.id,
       equipmentId: equipment.id,
       timestamp: getCurrentTimestamp(),
@@ -207,13 +274,16 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
       damageNotes: techNotes,
       damageAnnotations,
       damageTotalCost: damageTotal,
-      photos,
-      customerSignature: approvalChoice === 'glass' ? customerSignature : undefined,
-      signedAt: approvalChoice === 'glass' ? getCurrentTimestamp() : undefined,
-      signedBy: customerNameInput,
-      approvalMethod: approvalChoice === 'glass' ? 'tech_on_glass' : 'customer_phone_link',
-      status: approvalChoice === 'glass' ? 'reconciled' : 'pending_signature',
-      accessToken: createAccessToken(),
+      photos: photos.map((photo) => ({
+        ...photo,
+        hasDamage: damageAnnotations.some((annotation) => annotation.viewAngle === photo.viewAngle),
+      })),
+      customerSignature: signedOnGlass ? customerSignature : undefined,
+      signedAt: signedOnGlass ? getCurrentTimestamp() : undefined,
+      signedBy: customerNameInput.trim(),
+      approvalMethod: signedOnGlass ? 'tech_on_glass' : 'customer_phone_link',
+      status: signedOnGlass ? 'reconciled' : 'pending_signature',
+      accessToken: existingCheckIn?.accessToken ?? createAccessToken(),
     };
 
     onComplete(newCheckIn);
@@ -266,20 +336,23 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
           { step: 3, label: '4-Point Photos', icon: Camera },
           { step: 4, label: 'Client Sign-Off', icon: CheckCircle2 },
         ].map((item) => {
-          const Icon = item.icon;
           const isActive = currentStep === item.step;
           const isDone = currentStep > item.step;
+          const isReachable = canOpenStep(item.step);
           return (
             <button
               key={item.step}
               type="button"
-              onClick={() => setCurrentStep(item.step as 1 | 2 | 3 | 4)}
+              onClick={() => {
+                if (isReachable) setCurrentStep(item.step as 1 | 2 | 3 | 4);
+              }}
+              disabled={!isReachable}
               className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all ${
                 isActive
                   ? 'border-amber-500 bg-amber-500/10 text-amber-900 dark:text-amber-200 font-semibold shadow-sm'
                   : isDone
                   ? 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-400 opacity-60'
+                  : 'border-slate-200 dark:border-slate-800 text-slate-400 opacity-60 disabled:cursor-not-allowed'
               }`}
             >
               <div
@@ -326,7 +399,7 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
                     {contract.outgoingMeterHours.toFixed(1)} <span className="text-sm font-normal text-slate-500">hrs</span>
                   </div>
                   <div className="mt-2 text-xs text-slate-500">
-                    Allowed on contract: <strong className="text-slate-700 dark:text-slate-300">{contract.maxContractHours} hrs</strong> ({contract.maxContractHours / 8} days)
+                    Allowed on contract: <strong className="text-slate-700 dark:text-slate-300">{contract.maxContractHours} hrs</strong> ({contract.maxContractHours / equipment.standardDailyHours} days)
                   </div>
                 </div>
 
@@ -340,33 +413,55 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
                       type="number"
                       step="0.1"
                       min={contract.outgoingMeterHours}
-                      value={returnMeter}
-                      onChange={(e) => setReturnMeter(parseFloat(e.target.value) || contract.outgoingMeterHours)}
+                      value={returnMeter ?? ''}
+                      placeholder="Enter reading"
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const parsed = parseFloat(raw);
+                        setReturnMeter(raw === '' || !Number.isFinite(parsed) ? null : parsed);
+                      }}
                       className="w-full text-2xl font-mono font-bold px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                     <span className="text-sm font-mono text-slate-600 dark:text-slate-400">hrs</span>
                   </div>
                   <div className="mt-2 text-xs text-amber-700 dark:text-amber-400">
-                    Total Hours Used: <strong className="font-mono">{hoursUsed.toFixed(1)} hrs</strong>
+                    Total Hours Used:{' '}
+                    <strong className="font-mono">
+                      {hoursUsed === null ? '— not recorded' : `${hoursUsed.toFixed(1)} hrs`}
+                    </strong>
                   </div>
                 </div>
               </div>
 
-              {/* Status Alert for Overage */}
-              {hourOverage > 0 ? (
+              {/* Status Alert for Overage / Invalid Reading */}
+              {hoursUsed === null ? (
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300">
+                  Enter the physical meter reading to calculate hours used. No charge is assumed until the meter is read.
+                </div>
+              ) : meterError ? (
+                <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 flex items-start gap-3">
+                  <AlertTriangle className="size-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                  <div className="text-xs text-red-800 dark:text-red-300 space-y-1">
+                    <p className="font-semibold">Return meter is below the checkout reading</p>
+                    <p>
+                      The return reading cannot be lower than the {contract.outgoingMeterHours.toFixed(1)} hrs recorded at checkout. Re-read the meter before continuing.
+                    </p>
+                  </div>
+                </div>
+              ) : hourOverage > 0 ? (
                 <div className="p-4 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800 flex items-start gap-3">
                   <AlertTriangle className="size-5 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" />
                   <div className="text-xs text-orange-800 dark:text-orange-300 space-y-1">
                     <p className="font-semibold">Contract Hours Exceeded (+{hourOverage} Overtime Hours)</p>
                     <p>
-                      The machine was operated for {hoursUsed.toFixed(1)} hours against {contract.maxContractHours} hours permitted on this rental agreement. An overtime charge of ${hourOverageCost.toFixed(2)} (${equipment.hourRateOvertime}/hr) will be itemized on the return settlement.
+                      The machine was operated for {(hoursUsed as number).toFixed(1)} hours against {contract.maxContractHours} hours permitted on this rental agreement. An overtime charge of ${hourOverageCost.toFixed(2)} (${equipment.hourRateOvertime}/hr) will be itemized on the return settlement.
                     </p>
                   </div>
                 </div>
               ) : (
                 <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center gap-2.5 text-xs text-emerald-800 dark:text-emerald-300">
                   <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span>Hours within contracted threshold ({hoursUsed.toFixed(1)} of {contract.maxContractHours} hrs allowed). No overtime charge.</span>
+                  <span>Hours within contracted threshold ({(hoursUsed as number).toFixed(1)} of {contract.maxContractHours} hrs allowed). No overtime charge.</span>
                 </div>
               )}
 
@@ -375,7 +470,8 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
                 <button
                   type="button"
                   onClick={() => setCurrentStep(2)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors"
+                  disabled={!step1Valid}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Continue to Fuel Gauge
                   <ArrowRight className="size-4" />
@@ -428,25 +524,33 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
                 <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
                   <span>Tank Gauge Indicator</span>
                   <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
-                    {fuelPercent}% Full ({((equipment.fuelTankCapacityGallons * fuelPercent) / 100).toFixed(1)} of {equipment.fuelTankCapacityGallons} Gal)
+                    {fuelPercent === null
+                      ? 'Not recorded'
+                      : `${fuelPercent}% Full (${((equipment.fuelTankCapacityGallons * fuelPercent) / 100).toFixed(1)} of ${equipment.fuelTankCapacityGallons} Gal)`}
                   </span>
                 </div>
                 <div className="h-4 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden relative">
                   <div
                     className={`h-full transition-all duration-300 ${
-                      fuelPercent >= 75
+                      fuelPercent === null
+                        ? 'bg-slate-400'
+                        : fuelPercent >= 75
                         ? 'bg-emerald-500'
                         : fuelPercent >= 37.5
                         ? 'bg-amber-500'
                         : 'bg-red-500'
                     }`}
-                    style={{ width: `${fuelPercent}%` }}
+                    style={{ width: `${fuelPercent ?? 0}%` }}
                   />
                 </div>
               </div>
 
               {/* Fuel Deficit Summary Box */}
-              {fuelDeficitGallons > 0 ? (
+              {fuelPercent === null ? (
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300">
+                  Select the observed fuel level to calculate any refill charge. No charge is assumed until the gauge is read.
+                </div>
+              ) : fuelDeficitGallons > 0 ? (
                 <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-300 dark:border-amber-700 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-amber-900 dark:text-amber-200">
@@ -457,17 +561,17 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
                     </span>
                   </div>
                   <div className="text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between pt-1 border-t border-amber-200/60 dark:border-amber-800/60">
-                    <span>Deficit Gallons to Full:</span>
+                    <span>Deficit Gallons to Checkout Level:</span>
                     <span className="font-mono font-semibold">{fuelDeficitGallons} gallons</span>
                   </div>
                   <div className="text-[11px] text-amber-700 dark:text-amber-400">
-                    Billed per contract section 4B: Equipment returned under 100% is refilled by yard staff at ${equipment.fuelPricePerGallon.toFixed(2)}/gal.
+                    Billed per contract section 4B: Equipment returned below the {contract.outgoingFuelPercent}% checkout level is refilled by yard staff at ${equipment.fuelPricePerGallon.toFixed(2)}/gal.
                   </div>
                 </div>
               ) : (
                 <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center gap-2 text-xs text-emerald-800 dark:text-emerald-300">
                   <CheckCircle2 className="size-4 text-emerald-600" />
-                  <span>Returned with full tank (100%). Zero fuel charge.</span>
+                  <span>Returned at or above the {contract.outgoingFuelPercent}% checkout level. Zero fuel charge.</span>
                 </div>
               )}
 
@@ -484,7 +588,8 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
                 <button
                   type="button"
                   onClick={() => setCurrentStep(3)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors"
+                  disabled={fuelPercent === null}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Continue to 4-Point Photos
                   <ArrowRight className="size-4" />
@@ -535,7 +640,7 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
                         )}
                       </div>
                       <span className="text-[10px] text-slate-400 font-mono mt-1 block">
-                        {photo.timestamp}
+                        {photo.url ? formatTime(photo.timestamp) : 'No photo captured'}
                       </span>
                     </button>
                   );
@@ -547,63 +652,76 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
                 {/* Image */}
                 <div
                   onClick={handlePhotoClick}
-                  className="size-full cursor-crosshair relative"
+                  className={`size-full relative ${photos[activePhotoIndex].url ? 'cursor-crosshair' : 'cursor-default'}`}
                 >
-                  <img
-                    src={photos[activePhotoIndex].url}
-                    alt={photos[activePhotoIndex].label}
-                    className="size-full object-cover"
-                  />
+                  {photos[activePhotoIndex].url ? (
+                    <img
+                      src={photos[activePhotoIndex].url}
+                      alt={photos[activePhotoIndex].label}
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    <div className="size-full flex flex-col items-center justify-center gap-2 bg-slate-900 text-slate-400">
+                      <Camera className="size-8" />
+                      <span className="text-xs">No photo captured for {photos[activePhotoIndex].label}</span>
+                      <span className="text-[11px] text-slate-500">Use the button below to capture this angle for this return.</span>
+                    </div>
+                  )}
 
                   {/* Damage Pins Overlay */}
-                  {damageAnnotations
-                    .filter((a) => a.viewAngle === photos[activePhotoIndex].viewAngle)
-                    .map((pin) => (
-                      <div
-                        key={pin.id}
-                        style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }}
-                        className="absolute -translate-x-1/2 -translate-y-1/2 group/pin z-20"
-                        onClick={(e) => e.stopPropagation()}
-                      >
+                  {photos[activePhotoIndex].url &&
+                    damageAnnotations
+                      .filter((a) => a.viewAngle === photos[activePhotoIndex].viewAngle)
+                      .map((pin) => (
                         <div
-                          className={`size-6 rounded-full flex items-center justify-center text-white text-[10px] font-bold shadow-lg border-2 border-white ring-2 ring-black/30 animate-bounce duration-1000 ${
-                            pin.severity === 'safety_critical'
-                              ? 'bg-red-600'
-                              : pin.severity === 'repair_needed'
-                              ? 'bg-orange-600'
-                              : 'bg-amber-500 text-slate-950'
-                          }`}
+                          key={pin.id}
+                          style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }}
+                          className="absolute -translate-x-1/2 -translate-y-1/2 group/pin z-20"
+                          onClick={(e) => e.stopPropagation()}
                         >
-                          !
+                          <div
+                            className={`size-6 rounded-full flex items-center justify-center text-white text-[10px] font-bold shadow-lg border-2 border-white ring-2 ring-black/30 animate-bounce duration-1000 ${
+                              pin.severity === 'safety_critical'
+                                ? 'bg-red-600'
+                                : pin.severity === 'repair_needed'
+                                ? 'bg-orange-600'
+                                : 'bg-amber-500 text-slate-950'
+                            }`}
+                          >
+                            !
+                          </div>
+                          {/* Pin Hover Detail Card */}
+                          <div className="absolute left-1/2 bottom-full -translate-x-1/2 mb-2 w-48 p-2 rounded-xl bg-slate-900/95 text-white text-[11px] shadow-2xl pointer-events-none opacity-0 group-hover/pin:opacity-100 transition-opacity z-30">
+                            <p className="font-semibold text-amber-300">{pin.title}</p>
+                            {pin.estimatedCost > 0 && (
+                              <p className="text-[10px] text-slate-300 font-mono">Est: ${pin.estimatedCost}</p>
+                            )}
+                            {pin.notes && <p className="text-[10px] text-slate-400 mt-0.5">{pin.notes}</p>}
+                          </div>
                         </div>
-                        {/* Pin Hover Detail Card */}
-                        <div className="absolute left-1/2 bottom-full -translate-x-1/2 mb-2 w-48 p-2 rounded-xl bg-slate-900/95 text-white text-[11px] shadow-2xl pointer-events-none opacity-0 group-hover/pin:opacity-100 transition-opacity z-30">
-                          <p className="font-semibold text-amber-300">{pin.title}</p>
-                          {pin.estimatedCost > 0 && (
-                            <p className="text-[10px] text-slate-300 font-mono">Est: ${pin.estimatedCost}</p>
-                          )}
-                          {pin.notes && <p className="text-[10px] text-slate-400 mt-0.5">{pin.notes}</p>}
-                        </div>
-                      </div>
-                    ))}
+                      ))}
 
                   {/* Watermark Timestamp on Photo */}
-                  <div className="absolute bottom-3 left-3 px-2 py-1 rounded bg-black/60 backdrop-blur-sm text-[10px] font-mono text-white/90">
-                    GPS: 39.7392° N, 104.9903° W · {photos[activePhotoIndex].timestamp} · Yard Gate 1
-                  </div>
+                  {photos[activePhotoIndex].url && (
+                    <div className="absolute bottom-3 left-3 px-2 py-1 rounded bg-black/60 backdrop-blur-sm text-[10px] font-mono text-white/90">
+                      {equipment.unitNumber} · {formatTime(photos[activePhotoIndex].timestamp)} · Yard Gate 1
+                    </div>
+                  )}
 
                   {/* Hint overlay */}
-                  <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-sm text-[10px] text-amber-300 flex items-center gap-1.5 shadow">
-                    <PenTool className="size-3" />
-                    <span>Tap photo to pin damage</span>
-                  </div>
+                  {photos[activePhotoIndex].url && (
+                    <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-sm text-[10px] text-amber-300 flex items-center gap-1.5 shadow">
+                      <PenTool className="size-3" />
+                      <span>Tap photo to pin damage</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Upload or Re-Take live photo */}
                 <div className="absolute bottom-3 right-3 flex items-center gap-2">
                   <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/90 dark:bg-slate-900/90 hover:bg-white text-slate-900 dark:text-slate-100 text-xs font-medium shadow-md transition-all">
                     <Upload className="size-3.5" />
-                    <span>Replace Photo</span>
+                    <span>{photos[activePhotoIndex].url ? 'Replace Photo' : 'Capture Photo'}</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -676,6 +794,12 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
                 />
               </div>
 
+              {!allPhotosCaptured && (
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300">
+                  Capture all four walkaround angles for this return before requesting sign-off.
+                </div>
+              )}
+
               {/* Navigation */}
               <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
                 <button
@@ -689,7 +813,8 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
                 <button
                   type="button"
                   onClick={() => setCurrentStep(4)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors"
+                  disabled={!step3Valid}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Proceed to Client Sign-Off
                   <ArrowRight className="size-4" />
@@ -706,7 +831,7 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
                   Step 4: Customer Verification & Sign-Off
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  Select how Dave Miller ({contract.company}) will authorize this return before exiting the yard gate.
+                  Select how {contract.customerName} ({contract.company}) will authorize this return before exiting the yard gate.
                 </p>
               </div>
 
@@ -794,8 +919,16 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
                   </div>
                   <SignatureCanvas
                     onSave={(dataUrl) => setCustomerSignature(dataUrl)}
+                    onClear={() => setCustomerSignature('')}
+                    initialSignature={customerSignature || undefined}
                     signeeName={customerNameInput}
                   />
+                </div>
+              )}
+
+              {approvalChoice === 'glass' && (glassSignatureMissing || glassNameMissing) && (
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-800 dark:text-red-300">
+                  Enter the signer&apos;s full name and capture a drawn signature before closing this return.
                 </div>
               )}
 
@@ -812,7 +945,8 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
                 <button
                   type="button"
                   onClick={handleFinalSubmit}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-lg shadow-amber-500/20 transition-all"
+                  disabled={!canSubmit}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-lg shadow-amber-500/20 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <CheckCircle2 className="size-4" />
                   {approvalChoice === 'link' ? 'Dispatch Sign-Off Link to Customer' : 'Confirm On-Glass Sign-Off & Close'}
@@ -846,10 +980,10 @@ export function MobileWalkaround({ contract, equipment, onComplete, onCancel }: 
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
               <div>
                 <span className="text-slate-400">Allowed Rate</span>
-                <p className="font-semibold text-slate-700 dark:text-slate-300 font-mono">8 hrs / day</p>
+                <p className="font-semibold text-slate-700 dark:text-slate-300 font-mono">{equipment.standardDailyHours} hrs / day</p>
               </div>
               <div>
-                <span className="text-slate-400">Diesel Pump Rate</span>
+                <span className="text-slate-400">{equipment.fuelType === 'diesel' ? 'Diesel' : 'Unleaded'} Pump Rate</span>
                 <p className="font-semibold text-slate-700 dark:text-slate-300 font-mono">${equipment.fuelPricePerGallon.toFixed(2)}/gal</p>
               </div>
             </div>

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { EquipmentAsset, RentalContract, ReturnCheckIn } from '@/lib/types';
+import { formatRelativeTime, isToday } from '@/lib/utils';
 import {
   Truck,
   Clock,
@@ -66,8 +67,21 @@ export function CounterDispatchBoard({
   const atGateCount = contracts.filter((c) => c.status === 'at_gate_pending').length;
   const inFieldCount = contracts.filter((c) => c.status === 'out_in_field').length;
   const closedCount = contracts.filter((c) => c.status === 'signed_and_closed').length;
+  const closedTodayCount = contracts.filter((contract) => {
+    if (contract.status !== 'signed_and_closed') return false;
+    const checkIn = getCheckIn(contract.id);
+    return isToday(checkIn?.signedAt || contract.returnDate || checkIn?.timestamp);
+  }).length;
 
-  const totalFuelRecovered = checkIns.reduce((sum, c) => sum + c.calculatedFuelCost, 0);
+  // Only signed, diesel returns count toward recovered diesel surcharges.
+  const signedDieselReturns = checkIns.filter((checkIn) => {
+    if (checkIn.status !== 'reconciled') return false;
+    return getEquipment(checkIn.equipmentId)?.fuelType === 'diesel';
+  });
+  const totalFuelRecovered = signedDieselReturns.reduce(
+    (sum, checkIn) => sum + checkIn.calculatedFuelCost,
+    0
+  );
 
   return (
     <div className="space-y-6">
@@ -130,9 +144,9 @@ export function CounterDispatchBoard({
           </div>
           <div className="mt-1 flex items-baseline justify-between">
             <span className="text-2xl sm:text-3xl font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-              {closedCount}
+              {closedTodayCount}
             </span>
-            <span className="text-xs text-slate-400">Signed & reconciled</span>
+            <span className="text-xs text-slate-400">Signed & reconciled today</span>
           </div>
         </div>
 
@@ -144,7 +158,9 @@ export function CounterDispatchBoard({
             <span className="text-2xl sm:text-3xl font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
               ${totalFuelRecovered.toFixed(2)}
             </span>
-            <span className="text-xs text-slate-400">@ $7.50/gal pump rate</span>
+            <span className="text-xs text-slate-400">
+              {signedDieselReturns.length} signed diesel return{signedDieselReturns.length === 1 ? '' : 's'}
+            </span>
           </div>
         </div>
       </div>
@@ -276,7 +292,9 @@ export function CounterDispatchBoard({
                           <AlertCircle className="size-3.5" />
                           At Gate · Needs Walkaround
                         </span>
-                        <span className="text-[11px] text-slate-400 block font-mono">Arrived 14m ago</span>
+                        <span className="text-[11px] text-slate-400 block font-mono">
+                          Arrived {formatRelativeTime(contract.arrivedAt)}
+                        </span>
                       </div>
                     )}
 
@@ -287,7 +305,7 @@ export function CounterDispatchBoard({
                           Link Dispatched · Awaiting Sign-Off
                         </span>
                         <span className="text-[11px] text-slate-400 block font-mono">
-                          Settlement: ${(checkIn.calculatedFuelCost + checkIn.calculatedHourCost).toFixed(2)}
+                          Settlement: ${(checkIn.calculatedFuelCost + checkIn.calculatedHourCost + checkIn.damageTotalCost).toFixed(2)}
                         </span>
                       </div>
                     )}

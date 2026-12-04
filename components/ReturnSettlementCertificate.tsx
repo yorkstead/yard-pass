@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ReturnCheckIn, RentalContract, EquipmentAsset } from '@/lib/types';
+import { formatDateTime, formatTime } from '@/lib/utils';
 import { Printer, ArrowLeft, ShieldCheck, CheckCircle2, Download, Building2, Phone, Calendar } from 'lucide-react';
 
 interface ReturnSettlementCertificateProps {
@@ -22,6 +23,7 @@ export function ReturnSettlementCertificate({
   };
 
   const totalSurcharge = checkIn.calculatedFuelCost + checkIn.calculatedHourCost + checkIn.damageTotalCost;
+  const isSigned = checkIn.status === 'reconciled' && Boolean(checkIn.customerSignature);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -43,7 +45,7 @@ export function ReturnSettlementCertificate({
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-slate-800 transition-colors shadow-md"
           >
             <Printer className="size-4" />
-            Print / Save Official PDF
+            {isSigned ? 'Print / Save Official PDF' : 'Print / Save Pending Record'}
           </button>
         </div>
       </div>
@@ -54,7 +56,7 @@ export function ReturnSettlementCertificate({
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 border-b-2 border-slate-900 pb-6">
           <div>
             <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-widest text-slate-500 mb-1">
-              <span>YardPass Verified Closeout</span>
+              <span>YardPass Return Closeout</span>
               <span>·</span>
               <span>Form YP-88</span>
             </div>
@@ -71,10 +73,17 @@ export function ReturnSettlementCertificate({
               Certificate ID: <strong className="text-slate-950 font-bold">{checkIn.id.toUpperCase()}</strong>
             </div>
             <div>
-              Date/Time: <strong className="text-slate-950">{checkIn.signedAt || checkIn.timestamp}</strong>
+              Date/Time: <strong className="text-slate-950">{formatDateTime(checkIn.signedAt || checkIn.timestamp)}</strong>
             </div>
             <div>
-              Status: <strong className="text-emerald-700 uppercase font-bold">Reconciled & Closed</strong>
+              Status:{' '}
+              <strong
+                className={`uppercase font-bold ${
+                  isSigned ? 'text-emerald-700' : 'text-amber-700'
+                }`}
+              >
+                {isSigned ? 'Reconciled & Closed' : 'Pending Customer Signature'}
+              </strong>
             </div>
           </div>
         </div>
@@ -140,20 +149,24 @@ export function ReturnSettlementCertificate({
                 <td className="p-3">
                   {checkIn.calculatedHourOverage > 0
                     ? `+${checkIn.calculatedHourOverage} hrs over contract`
-                    : 'Within 24.0 hr allowance'}
+                    : `Within ${contract.maxContractHours} hr allowance`}
                 </td>
                 <td className="p-3 text-right font-bold">
                   ${checkIn.calculatedHourCost.toFixed(2)}
                 </td>
               </tr>
               <tr>
-                <td className="p-3 font-sans font-medium">Diesel Fuel Tank</td>
-                <td className="p-3">{contract.outgoingFuelPercent}% (Full)</td>
+                <td className="p-3 font-sans font-medium">
+                  {equipment.fuelType === 'diesel' ? 'Diesel' : 'Unleaded'} Fuel Tank
+                </td>
+                <td className="p-3">
+                  {contract.outgoingFuelPercent}%{contract.outgoingFuelPercent === 100 ? ' (Full)' : ''}
+                </td>
                 <td className="p-3">{checkIn.returnFuelPercent}% ({((equipment.fuelTankCapacityGallons * checkIn.returnFuelPercent) / 100).toFixed(1)} Gal)</td>
                 <td className="p-3">
                   {checkIn.calculatedFuelDeficitGallons > 0
                     ? `${checkIn.calculatedFuelDeficitGallons} Gal refill needed`
-                    : 'Returned full (100%)'}
+                    : 'No refill needed'}
                 </td>
                 <td className="p-3 text-right font-bold">
                   ${checkIn.calculatedFuelCost.toFixed(2)}
@@ -193,24 +206,64 @@ export function ReturnSettlementCertificate({
               Timestamped Walkaround Photographic Proof
             </span>
             <span className="text-[10px] font-mono text-slate-500">
-              GPS Verified · Non-alterable audit images
+              Return photo record · Timestamped
             </span>
           </div>
 
           <div className="grid grid-cols-4 gap-3">
-            {checkIn.photos.map((photo) => (
-              <div key={photo.viewAngle} className="rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
-                <img
-                  src={photo.url}
-                  alt={photo.label}
-                  className="aspect-square object-cover w-full"
-                />
-                <div className="p-2 text-[10px] bg-slate-50">
-                  <div className="font-semibold text-slate-800 truncate">{photo.label}</div>
-                  <div className="font-mono text-slate-400 text-[9px]">{photo.timestamp}</div>
+            {checkIn.photos.map((photo) => {
+              const photoPins = checkIn.damageAnnotations.filter(
+                (annotation) => annotation.viewAngle === photo.viewAngle
+              );
+              return (
+                <div key={photo.viewAngle} className="rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
+                  <div className="relative">
+                    {photo.url ? (
+                      <img
+                        src={photo.url}
+                        alt={photo.label}
+                        className="aspect-square object-cover w-full"
+                      />
+                    ) : (
+                      <div className="aspect-square w-full flex items-center justify-center bg-slate-100 text-[9px] text-slate-400 text-center px-2">
+                        No photo captured
+                      </div>
+                    )}
+
+                    {/* Damage pins recorded on this return */}
+                    <div className="absolute inset-0 pointer-events-none">
+                      {photoPins.map((pin) => (
+                        <span
+                          key={pin.id}
+                          title={pin.title}
+                          style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }}
+                          className={`absolute -translate-x-1/2 -translate-y-1/2 size-4 rounded-full flex items-center justify-center text-white text-[8px] font-bold shadow border border-white ${
+                            pin.severity === 'safety_critical'
+                              ? 'bg-red-600'
+                              : pin.severity === 'repair_needed'
+                              ? 'bg-orange-600'
+                              : 'bg-amber-500 text-slate-950'
+                          }`}
+                        >
+                          !
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="p-2 text-[10px] bg-slate-50">
+                    <div className="font-semibold text-slate-800 truncate">{photo.label}</div>
+                    <div className="font-mono text-slate-400 text-[9px]">
+                      {photo.timestamp ? formatTime(photo.timestamp) : 'No timestamp'}
+                    </div>
+                    {photoPins.length > 0 && (
+                      <div className="text-[9px] text-orange-700 mt-0.5">
+                        {photoPins.length} damage pin{photoPins.length === 1 ? '' : 's'}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -226,7 +279,7 @@ export function ReturnSettlementCertificate({
             </p>
             <div className="pt-2 border-t border-slate-200 font-mono">
               <div className="font-bold text-slate-900">{checkIn.techName}</div>
-              <div className="text-[10px] text-slate-500">Yard Lead & Receiver · Employee ID #741</div>
+              <div className="text-[10px] text-slate-500">Yard Lead & Receiver</div>
             </div>
           </div>
 
@@ -245,7 +298,7 @@ export function ReturnSettlementCertificate({
                 <div className="font-mono text-[11px]">
                   <div className="font-bold text-slate-900">{checkIn.signedBy || contract.customerName}</div>
                   <div className="text-[10px] text-slate-500">
-                    Timestamp: {checkIn.signedAt || checkIn.timestamp} (Method: {checkIn.approvalMethod === 'customer_phone_link' ? 'Client Mobile Web Link' : 'On-Glass Tablet'})
+                    Timestamp: {formatDateTime(checkIn.signedAt || checkIn.timestamp)} (Method: {checkIn.approvalMethod === 'customer_phone_link' ? 'Client Mobile Web Link' : 'On-Glass Tablet'})
                   </div>
                 </div>
               </div>
