@@ -1,0 +1,93 @@
+-- YardPass Multi-Tenant Pilot Schema for PostgreSQL / Neon
+
+CREATE TABLE IF NOT EXISTS yards (
+  id VARCHAR(64) PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  slug VARCHAR(128) NOT NULL UNIQUE,
+  logo_url TEXT,
+  phone VARCHAR(64) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  address TEXT NOT NULL,
+  diesel_price_per_gallon NUMERIC(6, 2) NOT NULL DEFAULT 7.50,
+  unleaded_price_per_gallon NUMERIC(6, 2) NOT NULL DEFAULT 5.50,
+  default_overtime_hourly_rate NUMERIC(6, 2) NOT NULL DEFAULT 65.00,
+  return_disclaimer TEXT NOT NULL,
+  tech_pin VARCHAR(16) NOT NULL DEFAULT '4420',
+  manager_pin VARCHAR(16) NOT NULL DEFAULT '9900',
+  pilot_mode_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS equipment_assets (
+  id VARCHAR(64) PRIMARY KEY,
+  yard_id VARCHAR(64) REFERENCES yards(id) ON DELETE CASCADE,
+  unit_number VARCHAR(64) NOT NULL,
+  serial_number VARCHAR(128) NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  model VARCHAR(128) NOT NULL,
+  make VARCHAR(128) NOT NULL,
+  category VARCHAR(64) NOT NULL,
+  fuel_tank_capacity_gallons NUMERIC(6, 2) NOT NULL,
+  fuel_type VARCHAR(32) NOT NULL DEFAULT 'diesel',
+  fuel_price_per_gallon NUMERIC(6, 2) NOT NULL,
+  hour_rate_overtime NUMERIC(6, 2) NOT NULL,
+  standard_daily_hours INT NOT NULL DEFAULT 8,
+  preview_image TEXT,
+  yard_location VARCHAR(128),
+  current_meter_hours NUMERIC(8, 1) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS rental_contracts (
+  id VARCHAR(64) PRIMARY KEY,
+  yard_id VARCHAR(64) REFERENCES yards(id) ON DELETE CASCADE,
+  equipment_id VARCHAR(64) REFERENCES equipment_assets(id) ON DELETE RESTRICT,
+  contract_number VARCHAR(64) NOT NULL UNIQUE,
+  customer_name VARCHAR(255) NOT NULL,
+  company VARCHAR(255) NOT NULL,
+  phone VARCHAR(64) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  checkout_date DATE NOT NULL,
+  due_date DATE NOT NULL,
+  return_date TIMESTAMPTZ,
+  outgoing_meter_hours NUMERIC(8, 1) NOT NULL,
+  max_contract_hours NUMERIC(8, 1) NOT NULL,
+  outgoing_fuel_percent INT NOT NULL DEFAULT 100,
+  outgoing_notes TEXT,
+  status VARCHAR(32) NOT NULL DEFAULT 'at_gate_pending',
+  check_in_id VARCHAR(64),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS return_check_ins (
+  id VARCHAR(64) PRIMARY KEY,
+  yard_id VARCHAR(64) REFERENCES yards(id) ON DELETE CASCADE,
+  contract_id VARCHAR(64) REFERENCES rental_contracts(id) ON DELETE RESTRICT,
+  equipment_id VARCHAR(64) REFERENCES equipment_assets(id) ON DELETE RESTRICT,
+  timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  tech_name VARCHAR(255) NOT NULL,
+  return_meter_hours NUMERIC(8, 1) NOT NULL,
+  return_fuel_percent INT NOT NULL,
+  calculated_fuel_deficit_gallons NUMERIC(6, 2) NOT NULL,
+  calculated_fuel_cost NUMERIC(8, 2) NOT NULL,
+  calculated_hour_overage NUMERIC(6, 1) NOT NULL,
+  calculated_hour_cost NUMERIC(8, 2) NOT NULL,
+  damage_notes TEXT,
+  damage_total_cost NUMERIC(8, 2) NOT NULL DEFAULT 0.00,
+  photos_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+  damage_annotations_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+  customer_signature TEXT,
+  signed_at TIMESTAMPTZ,
+  signed_by VARCHAR(255),
+  approval_method VARCHAR(64) NOT NULL,
+  status VARCHAR(32) NOT NULL DEFAULT 'draft',
+  access_token VARCHAR(64) NOT NULL UNIQUE,
+  is_locked BOOLEAN NOT NULL DEFAULT FALSE,
+  locked_at TIMESTAMPTZ,
+  audit_hash VARCHAR(64),
+  reconciled_in_erp BOOLEAN NOT NULL DEFAULT FALSE,
+  reconciled_in_erp_at TIMESTAMPTZ,
+  reconciled_by VARCHAR(255),
+  erp_reference_number VARCHAR(128),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
