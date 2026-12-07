@@ -8,11 +8,21 @@ interface SignatureCanvasProps {
   onClear?: () => void;
   initialSignature?: string;
   signeeName?: string;
+  /** The one-tap demo signature only exists outside pilot mode. */
+  demoMode?: boolean;
 }
 
-export function SignatureCanvas({ onSave, onClear, initialSignature, signeeName }: SignatureCanvasProps) {
+export function SignatureCanvas({
+  onSave,
+  onClear,
+  initialSignature,
+  signeeName,
+  demoMode = false,
+}: SignatureCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hasDrawnRef = useRef(Boolean(initialSignature));
+  const isDrawingRef = useRef(false);
+  const lastPointRef = useRef<{ x: number; y: number } | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasDrawn, setHasDrawn] = useState(Boolean(initialSignature));
   const [lastPoint, setLastPoint] = useState<{ x: number; y: number } | null>(null);
@@ -64,13 +74,16 @@ export function SignatureCanvas({ onSave, onClear, initialSignature, signeeName 
   };
 
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+    isDrawingRef.current = true;
     setIsDrawing(true);
     const coords = getCoordinates(e);
+    lastPointRef.current = coords;
     setLastPoint(coords);
   };
 
   const draw = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
-    if (!isDrawing || !lastPoint) return;
+    // Refs, not state: a fast drag must not lose its first strokes.
+    if (!isDrawingRef.current || !lastPointRef.current) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -79,18 +92,21 @@ export function SignatureCanvas({ onSave, onClear, initialSignature, signeeName 
     const coords = getCoordinates(e);
 
     ctx.beginPath();
-    ctx.moveTo(lastPoint.x, lastPoint.y);
+    ctx.moveTo(lastPointRef.current.x, lastPointRef.current.y);
     ctx.lineTo(coords.x, coords.y);
     ctx.stroke();
 
+    lastPointRef.current = coords;
     setLastPoint(coords);
     hasDrawnRef.current = true;
     setHasDrawn(true);
   };
 
   const stopDrawing = () => {
-    if (!isDrawing) return;
+    if (!isDrawingRef.current) return;
+    isDrawingRef.current = false;
     setIsDrawing(false);
+    lastPointRef.current = null;
     setLastPoint(null);
     const canvas = canvasRef.current;
     if (canvas && hasDrawnRef.current) {
@@ -173,14 +189,16 @@ export function SignatureCanvas({ onSave, onClear, initialSignature, signeeName 
           Clear Pad
         </button>
 
-        <button
-          type="button"
-          onClick={handleApplyPresetSignature}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 font-medium transition-colors"
-        >
-          <Check className="size-3.5 text-amber-600 dark:text-amber-400" />
-          Fill Fast Demo Sign-Off
-        </button>
+        {demoMode && (
+          <button
+            type="button"
+            onClick={handleApplyPresetSignature}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 font-medium transition-colors"
+          >
+            <Check className="size-3.5 text-amber-600 dark:text-amber-400" />
+            Fill Fast Demo Sign-Off
+          </button>
+        )}
       </div>
     </div>
   );
