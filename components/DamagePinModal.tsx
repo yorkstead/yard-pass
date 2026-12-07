@@ -1,19 +1,35 @@
 'use client';
 
-import React, { useState } from 'react';
-import { DamageAnnotation } from '@/lib/types';
+import { useState } from 'react';
+import { DamageSeverity } from '@/lib/domain/types';
 import { X, AlertTriangle, ShieldAlert, DollarSign } from 'lucide-react';
+
+export interface DamagePinDraft {
+  viewAngle: 'front' | 'cab' | 'tracks' | 'rear';
+  xPercent: number;
+  yPercent: number;
+  severity: DamageSeverity;
+  title: string;
+  notes: string;
+  estimatedCostCents: number;
+}
 
 interface DamagePinModalProps {
   viewAngle: 'front' | 'cab' | 'tracks' | 'rear';
   clickPosition: { x: number; y: number };
-  onSave: (annotation: Omit<DamageAnnotation, 'id'>) => void;
+  photoId?: string | null;
+  onSave: (annotation: DamagePinDraft) => void;
   onClose: () => void;
 }
 
-export function DamagePinModal({ viewAngle, clickPosition, onSave, onClose }: DamagePinModalProps) {
+export function DamagePinModal({
+  viewAngle,
+  clickPosition,
+  onSave,
+  onClose,
+}: DamagePinModalProps) {
   const [title, setTitle] = useState('');
-  const [severity, setSeverity] = useState<DamageAnnotation['severity']>('repair_needed');
+  const [severity, setSeverity] = useState<DamageSeverity>('repair_needed');
   const [notes, setNotes] = useState('');
   const [estimatedCost, setEstimatedCost] = useState('150');
 
@@ -26,8 +42,8 @@ export function DamagePinModal({ viewAngle, clickPosition, onSave, onClose }: Da
     'Missing Pin / Safety Latch',
   ];
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
     if (!title.trim()) return;
 
     onSave({
@@ -37,7 +53,7 @@ export function DamagePinModal({ viewAngle, clickPosition, onSave, onClose }: Da
       severity,
       title: title.trim(),
       notes: notes.trim(),
-      estimatedCost: parseFloat(estimatedCost) || 0,
+      estimatedCostCents: Math.max(0, Math.round((parseFloat(estimatedCost) || 0) * 100)),
     });
     onClose();
   };
@@ -51,11 +67,14 @@ export function DamagePinModal({ viewAngle, clickPosition, onSave, onClose }: Da
               <AlertTriangle className="size-4" />
             </span>
             <div>
-              <h3 className="font-semibold text-slate-900 dark:text-slate-100 text-sm">Pin Damage / Wear Item</h3>
+              <h3 className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
+                Pin Damage / Wear Item
+              </h3>
               <p className="text-xs text-slate-500">Angle: {viewAngle.toUpperCase()} quadrant</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
           >
@@ -71,19 +90,18 @@ export function DamagePinModal({ viewAngle, clickPosition, onSave, onClose }: Da
             <input
               type="text"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(event) => setTitle(event.target.value)}
               placeholder="e.g. Gouge in rubber track tread"
               required
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
-            {/* Quick Presets */}
             <div className="mt-2 flex flex-wrap gap-1.5">
               {presetTitles.map((preset) => (
                 <button
                   type="button"
                   key={preset}
                   onClick={() => setTitle(preset)}
-                  className="px-2 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-700 dark:hover:text-amber-300 border border-slate-200 dark:border-slate-700 transition-colors"
+                  className="px-2 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-50 dark:bg-amber-950/40 hover:text-amber-700 dark:hover:text-amber-300 border border-slate-200 dark:border-slate-700 transition-colors"
                 >
                   {preset}
                 </button>
@@ -145,7 +163,7 @@ export function DamagePinModal({ viewAngle, clickPosition, onSave, onClose }: Da
                 min="0"
                 step="25"
                 value={estimatedCost}
-                onChange={(e) => setEstimatedCost(e.target.value)}
+                onChange={(event) => setEstimatedCost(event.target.value)}
                 className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
             </div>
@@ -158,7 +176,7 @@ export function DamagePinModal({ viewAngle, clickPosition, onSave, onClose }: Da
             <textarea
               rows={2}
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              onChange={(event) => setNotes(event.target.value)}
               placeholder="e.g. Customer acknowledged rock struck bucket during trench backfill."
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
@@ -168,7 +186,7 @@ export function DamagePinModal({ viewAngle, clickPosition, onSave, onClose }: Da
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100"
             >
               Cancel
             </button>

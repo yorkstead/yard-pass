@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
-import { EquipmentAsset, RentalContract, ReturnCheckIn } from '@/lib/types';
+import { useState } from 'react';
+import Link from 'next/link';
+import { ContractView, EquipmentView } from '@/lib/domain/types';
+import { formatCents } from '@/lib/domain/money';
 import { formatRelativeTime, isToday } from '@/lib/utils';
 import {
   Truck,
-  Clock,
   Fuel,
-  CheckCircle2,
   AlertCircle,
   Search,
   Plus,
@@ -15,77 +15,69 @@ import {
   Smartphone,
   ChevronRight,
   ShieldCheck,
-  Building2,
   Calendar,
-  Sparkles,
 } from 'lucide-react';
 
 interface CounterDispatchBoardProps {
-  contracts: RentalContract[];
-  equipmentList: EquipmentAsset[];
-  checkIns: ReturnCheckIn[];
-  onStartWalkaround: (contractId: string) => void;
-  onOpenCustomerView: (contractId: string) => void;
-  onViewCertificate: (contractId: string) => void;
-  onNewDropOff: () => void;
+  contracts: ContractView[];
+  equipmentList: EquipmentView[];
+  gateLabel: string;
+  timeZone?: string;
+  onNewDropOff?: () => void;
 }
 
 export function CounterDispatchBoard({
   contracts,
   equipmentList,
-  checkIns,
-  onStartWalkaround,
-  onOpenCustomerView,
-  onViewCertificate,
+  gateLabel,
+  timeZone,
   onNewDropOff,
 }: CounterDispatchBoardProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'at_gate' | 'out_in_field' | 'closed'>('all');
 
-  const getEquipment = (id: string) => equipmentList.find((e) => e.id === id);
-  const getCheckIn = (contractId: string) => checkIns.find((c) => c.contractId === contractId);
+  const getEquipment = (id: string) => equipmentList.find((equipment) => equipment.id === id);
 
-  // Filtered list
   const filteredContracts = contracts.filter((contract) => {
-    const eq = getEquipment(contract.equipmentId);
+    const equipment = getEquipment(contract.equipmentId);
+    const needle = searchTerm.trim().toLowerCase();
     const matchesSearch =
-      contract.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      contract.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      contract.contractNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (eq?.name.toLowerCase().includes(searchTerm.toLowerCase()) ?? false) ||
-      (eq?.unitNumber.toLowerCase().includes(searchTerm.toLowerCase()) ?? false);
+      !needle ||
+      contract.customerName.toLowerCase().includes(needle) ||
+      contract.company.toLowerCase().includes(needle) ||
+      contract.contractNumber.toLowerCase().includes(needle) ||
+      (equipment?.name.toLowerCase().includes(needle) ?? false) ||
+      (equipment?.unitNumber.toLowerCase().includes(needle) ?? false);
 
     if (!matchesSearch) return false;
-
     if (statusFilter === 'at_gate') return contract.status === 'at_gate_pending';
     if (statusFilter === 'out_in_field') return contract.status === 'out_in_field';
-    if (statusFilter === 'closed') return contract.status === 'signed_and_closed';
+    if (statusFilter === 'closed')
+      return contract.status === 'signed_and_closed' || contract.status === 'disputed';
     return true;
   });
 
-  // Calculate live stats
-  const atGateCount = contracts.filter((c) => c.status === 'at_gate_pending').length;
-  const inFieldCount = contracts.filter((c) => c.status === 'out_in_field').length;
-  const closedCount = contracts.filter((c) => c.status === 'signed_and_closed').length;
-  const closedTodayCount = contracts.filter((contract) => {
-    if (contract.status !== 'signed_and_closed') return false;
-    const checkIn = getCheckIn(contract.id);
-    return isToday(checkIn?.signedAt || contract.returnDate || checkIn?.timestamp);
-  }).length;
+  const atGateCount = contracts.filter((contract) => contract.status === 'at_gate_pending').length;
+  const inFieldCount = contracts.filter((contract) => contract.status === 'out_in_field').length;
+  const closedCount = contracts.filter((contract) => contract.status === 'signed_and_closed').length;
+  const closedTodayCount = contracts.filter(
+    (contract) =>
+      contract.status === 'signed_and_closed' &&
+      isToday(contract.checkIn?.signedAt ?? contract.returnedAt ?? undefined, timeZone)
+  ).length;
 
-  // Only signed, diesel returns count toward recovered diesel surcharges.
-  const signedDieselReturns = checkIns.filter((checkIn) => {
-    if (checkIn.status !== 'reconciled') return false;
-    return getEquipment(checkIn.equipmentId)?.fuelType === 'diesel';
+  // Only signed diesel returns count toward recovered diesel surcharges.
+  const signedDieselReturns = contracts.filter((contract) => {
+    if (contract.checkIn?.status !== 'signed') return false;
+    return getEquipment(contract.equipmentId)?.fuelType === 'diesel';
   });
   const totalFuelRecovered = signedDieselReturns.reduce(
-    (sum, checkIn) => sum + checkIn.calculatedFuelCost,
+    (sum, contract) => sum + (contract.checkIn?.calculatedFuelCents ?? 0),
     0
   );
 
   return (
     <div className="space-y-6">
-      {/* Yorkstead Philosophy Value Banner */}
       <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-500/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
@@ -96,11 +88,13 @@ export function CounterDispatchBoard({
             <span className="text-xs text-amber-900 dark:text-amber-200 font-medium">Gate Return Hand-Off</span>
           </div>
           <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed max-w-3xl">
-            Rentals usually close out on carbon paper or memory. Disputes happen 5 days later when credit cards are charged for low diesel or track tears. <strong>YardPass</strong> puts the walkaround on the attendant&apos;s phone, calculates fuel & hour overages instantly, and texts the contractor a zero-login approval before their trailer pulls out of the gate.
+            Rentals usually close out on carbon paper or memory. <strong>YardPass</strong> puts the
+            walkaround on the attendant&apos;s phone, calculates fuel and hour overages on the server,
+            and gets the contractor&apos;s approval before their trailer pulls out of the gate.
           </p>
         </div>
 
-        <div className="shrink-0 flex items-center gap-2">
+        {onNewDropOff && (
           <button
             type="button"
             onClick={onNewDropOff}
@@ -109,126 +103,56 @@ export function CounterDispatchBoard({
             <Plus className="size-4" />
             Check In Arriving Machine
           </button>
-        </div>
+        )}
       </div>
 
-      {/* Operational Metrics Cards (Discipline: real figures, tabular nums, no fake scorecards) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
-          <div className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-            At Gate For Drop-Off
-          </div>
-          <div className="mt-1 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-mono font-bold text-amber-600 dark:text-amber-400 tabular-nums">
-              {atGateCount}
-            </span>
-            <span className="text-xs text-slate-400">Needs walkaround</span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
-          <div className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-            Active Out in Field
-          </div>
-          <div className="mt-1 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-              {inFieldCount}
-            </span>
-            <span className="text-xs text-slate-400">Units on contract</span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
-          <div className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-            Closed Out Today
-          </div>
-          <div className="mt-1 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-              {closedTodayCount}
-            </span>
-            <span className="text-xs text-slate-400">Signed & reconciled today</span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
-          <div className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-            Diesel Surcharges Recovered
-          </div>
-          <div className="mt-1 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-              ${totalFuelRecovered.toFixed(2)}
-            </span>
-            <span className="text-xs text-slate-400">
-              {signedDieselReturns.length} signed diesel return{signedDieselReturns.length === 1 ? '' : 's'}
-            </span>
-          </div>
-        </div>
+        <MetricCard label="At Gate For Drop-Off" value={String(atGateCount)} hint="Needs walkaround" tone="amber" />
+        <MetricCard label="Active Out in Field" value={String(inFieldCount)} hint="Units on contract" />
+        <MetricCard
+          label="Closed Out Today"
+          value={String(closedTodayCount)}
+          hint="Signed & reconciled today"
+          tone="emerald"
+        />
+        <MetricCard
+          label="Diesel Surcharges Recovered"
+          value={formatCents(totalFuelRecovered)}
+          hint={`${signedDieselReturns.length} signed diesel return${signedDieselReturns.length === 1 ? '' : 's'}`}
+        />
       </div>
 
-      {/* Search Bar & Filter Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        {/* Search Input */}
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3.5 top-3 size-4 text-slate-400" />
           <input
             type="text"
             placeholder="Search by contractor, machine model, unit #, or VIN..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(event) => setSearchTerm(event.target.value)}
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
           />
         </div>
 
-        {/* Filter Segmented Control */}
         <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700">
-          <button
-            type="button"
-            onClick={() => setStatusFilter('all')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-              statusFilter === 'all'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
-          >
+          <FilterButton active={statusFilter === 'all'} onClick={() => setStatusFilter('all')}>
             All ({contracts.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('at_gate')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-              statusFilter === 'at_gate'
-                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 font-bold shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
-          >
+          </FilterButton>
+          <FilterButton active={statusFilter === 'at_gate'} onClick={() => setStatusFilter('at_gate')}>
             At Gate ({atGateCount})
-          </button>
-          <button
-            type="button"
+          </FilterButton>
+          <FilterButton
+            active={statusFilter === 'out_in_field'}
             onClick={() => setStatusFilter('out_in_field')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-              statusFilter === 'out_in_field'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
           >
             In Field ({inFieldCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('closed')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-              statusFilter === 'closed'
-                ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 font-bold shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
-          >
+          </FilterButton>
+          <FilterButton active={statusFilter === 'closed'} onClick={() => setStatusFilter('closed')}>
             Reconciled ({closedCount})
-          </button>
+          </FilterButton>
         </div>
       </div>
 
-      {/* Equipment Rental Contracts List */}
       <div className="space-y-3">
         {filteredContracts.length === 0 ? (
           <div className="p-12 text-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-400 text-xs">
@@ -237,22 +161,24 @@ export function CounterDispatchBoard({
         ) : (
           filteredContracts.map((contract) => {
             const equipment = getEquipment(contract.equipmentId);
-            const checkIn = getCheckIn(contract.id);
-
             if (!equipment) return null;
+            const checkIn = contract.checkIn;
 
             return (
               <div
                 key={contract.id}
                 className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4"
               >
-                {/* Left: Machine & Contractor */}
                 <div className="flex items-start gap-4">
-                  <img
-                    src={equipment.previewImage}
-                    alt={equipment.name}
-                    className="size-16 sm:size-20 rounded-2xl object-cover border border-slate-200 dark:border-slate-800 shrink-0"
-                  />
+                  {equipment.previewImagePath ? (
+                    <img
+                      src={equipment.previewImagePath}
+                      alt={equipment.name}
+                      className="size-16 sm:size-20 rounded-2xl object-cover border border-slate-200 dark:border-slate-800 shrink-0"
+                    />
+                  ) : (
+                    <div className="size-16 sm:size-20 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 shrink-0" />
+                  )}
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                       <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
@@ -269,22 +195,22 @@ export function CounterDispatchBoard({
                     </h3>
 
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">
-                        {contract.company}
-                      </span>
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">{contract.company}</span>
                       <span>·</span>
-                      <span>{contract.customerName} ({contract.phone})</span>
+                      <span>{contract.customerName}</span>
                     </div>
 
                     <div className="text-[11px] text-slate-400 pt-0.5">
-                      Checkout Meter: <strong className="font-mono text-slate-600 dark:text-slate-300">{contract.outgoingMeterHours.toFixed(1)} hrs</strong> · Due: {contract.dueDate}
+                      Checkout Meter:{' '}
+                      <strong className="font-mono text-slate-600 dark:text-slate-300">
+                        {contract.outgoingMeterHours.toFixed(1)} hrs
+                      </strong>{' '}
+                      · Due: {contract.dueDate}
                     </div>
                   </div>
                 </div>
 
-                {/* Right: Operational Status & Action Triggers */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-slate-800">
-                  {/* Status Indicator (Zero-Pill discipline: unboxed text with badge for interactive CTA) */}
                   <div className="text-left sm:text-right">
                     {contract.status === 'at_gate_pending' && !checkIn && (
                       <div>
@@ -293,19 +219,19 @@ export function CounterDispatchBoard({
                           At Gate · Needs Walkaround
                         </span>
                         <span className="text-[11px] text-slate-400 block font-mono">
-                          Arrived {formatRelativeTime(contract.arrivedAt)}
+                          Arrived {formatRelativeTime(contract.arrivedAt ?? undefined, timeZone)}
                         </span>
                       </div>
                     )}
 
-                    {contract.status === 'at_gate_pending' && checkIn && checkIn.status === 'pending_signature' && (
+                    {contract.status === 'at_gate_pending' && checkIn?.status === 'pending_signature' && (
                       <div>
                         <span className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5 sm:justify-end">
                           <Smartphone className="size-3.5" />
                           Link Dispatched · Awaiting Sign-Off
                         </span>
                         <span className="text-[11px] text-slate-400 block font-mono">
-                          Settlement: ${(checkIn.calculatedFuelCost + checkIn.calculatedHourCost + checkIn.damageTotalCost).toFixed(2)}
+                          Settlement: {formatCents(checkIn.calculatedTotalCents)}
                         </span>
                       </div>
                     )}
@@ -331,60 +257,57 @@ export function CounterDispatchBoard({
                         </span>
                       </div>
                     )}
+
+                    {contract.status === 'disputed' && checkIn && (
+                      <div>
+                        <span className="text-xs font-bold text-orange-600 dark:text-orange-400 flex items-center gap-1.5 sm:justify-end">
+                          <AlertCircle className="size-3.5" />
+                          Disputed by Customer
+                        </span>
+                        <span className="text-[11px] text-slate-400 block font-mono">
+                          {checkIn.decisionNote || 'Note on file'}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
-                  {/* Actions */}
                   <div className="flex items-center gap-2">
                     {contract.status === 'at_gate_pending' && !checkIn && (
-                      <button
-                        type="button"
-                        onClick={() => onStartWalkaround(contract.id)}
+                      <Link
+                        href={`/walkaround/${contract.id}`}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-md shadow-amber-500/20 transition-all"
                       >
                         Start Gate Walkaround
                         <ChevronRight className="size-3.5" />
-                      </button>
+                      </Link>
                     )}
 
-                    {checkIn && checkIn.status === 'pending_signature' && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => onOpenCustomerView(contract.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-xs font-semibold hover:bg-amber-100 transition-colors"
-                        >
-                          <Smartphone className="size-3.5 text-amber-600" />
-                          Simulate Customer Phone Sign-Off
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onStartWalkaround(contract.id)}
-                          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
-                        >
-                          Edit Walkaround
-                        </button>
-                      </>
+                    {checkIn?.status === 'pending_signature' && (
+                      <Link
+                        href={`/walkaround/${contract.id}`}
+                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
+                      >
+                        Edit Walkaround
+                      </Link>
                     )}
 
                     {contract.status === 'out_in_field' && (
-                      <button
-                        type="button"
-                        onClick={() => onStartWalkaround(contract.id)}
+                      <Link
+                        href={`/walkaround/${contract.id}`}
                         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium transition-colors"
                       >
                         Early Return Check-In
-                      </button>
+                      </Link>
                     )}
 
-                    {contract.status === 'signed_and_closed' && checkIn && (
-                      <button
-                        type="button"
-                        onClick={() => onViewCertificate(contract.id)}
+                    {checkIn && (checkIn.status === 'signed' || checkIn.status === 'disputed') && (
+                      <Link
+                        href={`/certificates/${checkIn.id}`}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold transition-colors"
                       >
                         <FileText className="size-3.5 text-slate-500" />
                         View Return Certificate
-                      </button>
+                      </Link>
                     )}
                   </div>
                 </div>
@@ -393,6 +316,64 @@ export function CounterDispatchBoard({
           })
         )}
       </div>
+
+      <p className="text-[11px] text-slate-400 flex items-center gap-1.5">
+        <Calendar className="size-3" />
+        All times shown in the yard time zone. {gateLabel}.
+      </p>
     </div>
+  );
+}
+
+function MetricCard({
+  label,
+  value,
+  hint,
+  tone,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  tone?: 'amber' | 'emerald';
+}) {
+  const valueClass =
+    tone === 'amber'
+      ? 'text-amber-600 dark:text-amber-400'
+      : tone === 'emerald'
+      ? 'text-emerald-600 dark:text-emerald-400'
+      : 'text-slate-900 dark:text-slate-100';
+
+  return (
+    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+      <div className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">{label}</div>
+      <div className="mt-1 flex items-baseline justify-between gap-2">
+        <span className={`text-2xl sm:text-3xl font-mono font-bold tabular-nums ${valueClass}`}>{value}</span>
+        <span className="text-[11px] text-slate-400 text-right">{hint}</span>
+      </div>
+    </div>
+  );
+}
+
+function FilterButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+        active
+          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+      }`}
+    >
+      {children}
+    </button>
   );
 }

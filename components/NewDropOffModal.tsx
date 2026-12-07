@@ -1,50 +1,68 @@
 'use client';
 
-import React, { useState } from 'react';
-import { EquipmentAsset, RentalContract } from '@/lib/types';
-import { X, Truck, PlusCircle, User, Phone, Building } from 'lucide-react';
+import { useState } from 'react';
+import { EquipmentView } from '@/lib/domain/types';
+import { X, Truck, PlusCircle } from 'lucide-react';
 
 interface NewDropOffModalProps {
-  equipmentList: EquipmentAsset[];
-  onAddContract: (contract: RentalContract) => void;
+  equipmentList: EquipmentView[];
+  onCreated: (contractId: string) => void;
   onClose: () => void;
 }
 
-export function NewDropOffModal({ equipmentList, onAddContract, onClose }: NewDropOffModalProps) {
-  const [selectedEquipmentId, setSelectedEquipmentId] = useState(equipmentList[0]?.id || '');
-  const [company, setCompany] = useState('Frontier Civil Grading');
-  const [customerName, setCustomerName] = useState('Bill Rawlings');
-  const [phone, setPhone] = useState('720-555-8321');
-  const [email, setEmail] = useState('bill@frontiercivil.com');
-  const [outgoingHours, setOutgoingHours] = useState('412.0');
-  const [maxHours, setMaxHours] = useState('16.0');
+export function NewDropOffModal({ equipmentList, onCreated, onClose }: NewDropOffModalProps) {
+  const [selectedEquipmentId, setSelectedEquipmentId] = useState(equipmentList[0]?.id ?? '');
+  const [company, setCompany] = useState('');
+  const [customerName, setCustomerName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [outgoingHours, setOutgoingHours] = useState('');
+  const [maxHours, setMaxHours] = useState('8');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const selectedEquipment = equipmentList.find((e) => e.id === selectedEquipmentId);
+  const selectedEquipment = equipmentList.find((equipment) => equipment.id === selectedEquipmentId);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (!selectedEquipment) return;
 
-    const newContract: RentalContract = {
-      id: `rc-${Date.now()}`,
-      contractNumber: `YP-2026-${Math.floor(10000 + Math.random() * 90000)}`,
-      customerName,
-      company,
-      phone,
-      email,
-      checkoutDate: new Date().toISOString().slice(0, 10),
-      dueDate: new Date().toISOString().slice(0, 10),
-      equipmentId: selectedEquipment.id,
-      outgoingMeterHours: parseFloat(outgoingHours) || selectedEquipment.currentMeterHours,
-      maxContractHours: parseFloat(maxHours) || 8.0,
-      outgoingFuelPercent: 100,
-      outgoingNotes: 'Standard 4-day utility rental check-in.',
-      status: 'at_gate_pending',
-      arrivedAt: new Date().toISOString(),
-    };
+    setBusy(true);
+    setError(null);
 
-    onAddContract(newContract);
-    onClose();
+    try {
+      const contractNumber = `YP-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 89999)}`;
+      const response = await fetch('/api/contracts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contractNumber,
+          customerName,
+          company,
+          phone,
+          email,
+          equipmentId: selectedEquipment.id,
+          checkoutDate: new Date().toISOString().slice(0, 10),
+          dueDate: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+          outgoingMeterHours: Number(outgoingHours),
+          maxContractHours: Number(maxHours),
+          outgoingFuelPercent: 100,
+          outgoingNotes: 'Gate drop-off.',
+        }),
+      });
+
+      const body = await response.json();
+      if (!response.ok) {
+        setError(body.error ?? 'Could not queue the machine.');
+        setBusy(false);
+        return;
+      }
+
+      onCreated(body.id);
+    } catch {
+      setError('Could not queue the machine. Check your connection and try again.');
+      setBusy(false);
+    }
   };
 
   return (
@@ -56,11 +74,14 @@ export function NewDropOffModal({ equipmentList, onAddContract, onClose }: NewDr
               <Truck className="size-5" />
             </span>
             <div>
-              <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">Check In Arriving Machine</h3>
+              <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
+                Check In Arriving Machine
+              </h3>
               <p className="text-xs text-slate-500">Record a drop-off at gate receiving</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
           >
@@ -69,19 +90,19 @@ export function NewDropOffModal({ equipmentList, onAddContract, onClose }: NewDr
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Equipment selector */}
           <div>
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
               Select Machine from Fleet
             </label>
             <select
               value={selectedEquipmentId}
-              onChange={(e) => setSelectedEquipmentId(e.target.value)}
+              onChange={(event) => setSelectedEquipmentId(event.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
             >
-              {equipmentList.map((eq) => (
-                <option key={eq.id} value={eq.id}>
-                  {eq.unitNumber} — {eq.name} (Tank: {eq.fuelTankCapacityGallons} Gal {eq.fuelType.toUpperCase()})
+              {equipmentList.map((equipment) => (
+                <option key={equipment.id} value={equipment.id}>
+                  {equipment.unitNumber} — {equipment.name} (Tank: {equipment.fuelTankCapacityGallons} Gal{' '}
+                  {equipment.fuelType.toUpperCase()})
                 </option>
               ))}
             </select>
@@ -96,7 +117,7 @@ export function NewDropOffModal({ equipmentList, onAddContract, onClose }: NewDr
                 type="text"
                 required
                 value={company}
-                onChange={(e) => setCompany(e.target.value)}
+                onChange={(event) => setCompany(event.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
               />
             </div>
@@ -108,7 +129,7 @@ export function NewDropOffModal({ equipmentList, onAddContract, onClose }: NewDr
                 type="text"
                 required
                 value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
+                onChange={(event) => setCustomerName(event.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
               />
             </div>
@@ -117,13 +138,13 @@ export function NewDropOffModal({ equipmentList, onAddContract, onClose }: NewDr
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Mobile Phone (for SMS Sign-Off Link)
+                Mobile Phone
               </label>
               <input
                 type="tel"
                 required
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(event) => setPhone(event.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
               />
             </div>
@@ -135,7 +156,7 @@ export function NewDropOffModal({ equipmentList, onAddContract, onClose }: NewDr
                 type="email"
                 required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(event) => setEmail(event.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
               />
             </div>
@@ -151,7 +172,7 @@ export function NewDropOffModal({ equipmentList, onAddContract, onClose }: NewDr
                 step="0.1"
                 required
                 value={outgoingHours}
-                onChange={(e) => setOutgoingHours(e.target.value)}
+                onChange={(event) => setOutgoingHours(event.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-slate-100"
               />
             </div>
@@ -164,11 +185,17 @@ export function NewDropOffModal({ equipmentList, onAddContract, onClose }: NewDr
                 step="1"
                 required
                 value={maxHours}
-                onChange={(e) => setMaxHours(e.target.value)}
+                onChange={(event) => setMaxHours(event.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-slate-100"
               />
             </div>
           </div>
+
+          {error && (
+            <p className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl px-3 py-2">
+              {error}
+            </p>
+          )}
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
             <button
@@ -180,9 +207,11 @@ export function NewDropOffModal({ equipmentList, onAddContract, onClose }: NewDr
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-bold text-xs hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors"
+              disabled={busy}
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-bold text-xs hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors disabled:opacity-50"
             >
-              Queue Machine at Gate
+              <PlusCircle className="size-3.5" />
+              {busy ? 'Queueing...' : 'Queue Machine at Gate'}
             </button>
           </div>
         </form>

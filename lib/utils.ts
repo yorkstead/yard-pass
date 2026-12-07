@@ -26,11 +26,11 @@ function toDate(value?: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-export function formatDateTime(value?: string): string {
+export function formatDateTime(value?: string, timeZone: string = YARD_TIME_ZONE): string {
   const date = toDate(value);
   if (!date) return '—';
   return new Intl.DateTimeFormat('en-US', {
-    timeZone: YARD_TIME_ZONE,
+    timeZone,
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -39,22 +39,22 @@ export function formatDateTime(value?: string): string {
   }).format(date);
 }
 
-export function formatTime(value?: string): string {
+export function formatTime(value?: string, timeZone: string = YARD_TIME_ZONE): string {
   const date = toDate(value);
   if (!date) return '—';
   return new Intl.DateTimeFormat('en-US', {
-    timeZone: YARD_TIME_ZONE,
+    timeZone,
     hour: 'numeric',
     minute: '2-digit',
   }).format(date);
 }
 
-export function formatRelativeTime(value?: string): string {
+export function formatRelativeTime(value?: string, timeZone: string = YARD_TIME_ZONE): string {
   const date = toDate(value);
   if (!date) return 'time not recorded';
 
   const diffMs = Date.now() - date.getTime();
-  if (diffMs < 0) return formatDateTime(value);
+  if (diffMs < 0) return formatDateTime(value, timeZone);
 
   const minutes = Math.floor(diffMs / 60000);
   if (minutes < 1) return 'just now';
@@ -63,12 +63,12 @@ export function formatRelativeTime(value?: string): string {
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
 
-  return `on ${formatDateTime(value)}`;
+  return `on ${formatDateTime(value, timeZone)}`;
 }
 
-function localDateKey(date: Date): string {
+function localDateKey(date: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: YARD_TIME_ZONE,
+    timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -77,8 +77,8 @@ function localDateKey(date: Date): string {
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
-export function isToday(value?: string): boolean {
+export function isToday(value?: string, timeZone: string = YARD_TIME_ZONE): boolean {
   const date = toDate(value);
   if (!date) return false;
-  return localDateKey(date) === localDateKey(new Date());
+  return localDateKey(date, timeZone) === localDateKey(new Date(), timeZone);
 }
