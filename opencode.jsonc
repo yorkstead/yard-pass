@@ -1,0 +1,35 @@
+{
+  "$schema": "https://opencode.ai",
+  "permission": {
+    "read": { "*": "allow", "*.env*": "deny" },
+    "edit": {
+      "*": "allow",
+      "spec.md": "ask",
+      "AGENTS.md": "ask",
+      "CLAUDE.md": "ask",
+      "package.json": "ask",
+      "drizzle.config.ts": "ask",
+      "next.config.*": "ask",
+      "docker-compose*": "ask",
+      "Dockerfile*": "ask"
+    },
+    "bash": {
+      "*": "ask",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git add*": "allow",
+      "git commit*": "allow",
+      "bun run lint*": "allow",
+      "bun run typecheck*": "allow",
+      "bunx tsc*": "allow",
+      "bun test*": "allow",
+      "bun run build*": "allow",
+      "bunx drizzle-kit generate*": "allow",
+      "bunx drizzle-kit push*": "ask",
+      "bunx drizzle-kit migrate*": "ask",
+      "bun add*": "ask",
+      "git push*": "deny",
+      "rm -rf*": "deny"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-yorkstead}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-yorkstead_local}
+      POSTGRES_DB: ${POSTGRES_DB:-yorkstead_app}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-yorkstead} -d ${POSTGRES_DB:-yorkstead_app}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    env_file:
+      - .env
+    environment:
+      APP_MODE: ${APP_MODE:-self-hosted}
+      DB_DRIVER: postgres
+      PHOTO_STORAGE_PROVIDER: local
+      PHOTO_STORAGE_DIR: /data/photos
+      DATABASE_URL: postgresql://${POSTGRES_USER:-yorkstead}:${POSTGRES_PASSWORD:-yorkstead_local}@db:5432/${POSTGRES_DB:-yorkstead_app}
+    volumes:
+      - photo_data:/data/photos
+
+volumes:
+  pgdata:
+  photo_data:

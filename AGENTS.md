@@ -1,18 +1,36 @@
-# YardPass: agent rules
+# Yorkstead Systems — Single-Repo Agent Rules
 
-YardPass is a Yorkstead product: equipment-rental yard return check-in (meter and fuel check, photo walkaround, damage pins, customer signature, settlement certificate).
+## START Protocol (Every Session)
+1. Read `spec.md` and `STATUS.md`.
+2. Run `git status` and verify the active branch before editing any files.
+3. Execute ONE unchecked task at a time from `STATUS.md`.
 
-## Company context (read first)
-- Business direction (Brandon, 2026-12-01): Yorkstead finds gaps where no system exists, builds one engine, and licenses semi-proprietary versions to clients one industry at a time. Do not invent pricing, commitments, or customer claims. Pricing lives in the Notion "Pricing" page, never in this repo.
-- Workflow: Brandon brainstorms with the project manager, the PM writes a Spec Kit style spec under `specs/`, OpenCode implements, the PM double-checks, Brandon merges. Every gate goes through Brandon.
-- Hard rule: agents never send communication outside Yorkstead. Only Brandon or Erica send.
-- A real Yorkstead business phone must never appear in demo data, fixtures, docs, or UI. Demo data uses fictional numbers in the reserved 555-0100 to 555-0199 range and `example.com` emails.
-- This repo may be public: no customer names, real PII, secrets, or pricing.
+## Stack & Single-Repo Architecture
+- **Runtime & Package Manager:** Always use `bun` and `bunx` (never `npm`, `yarn`, or `pnpm`).
+- **Framework:** Next.js latest (App Router with `src/`), strict TypeScript (`no any`), Tailwind CSS. Default to Server Components; validate all mutations with Zod.
+- **Target Architecture Files:**
+  - `src/config/runtime.ts`: Zod-validated `APP_MODE`, `DB_DRIVER`, and client branding/terminology helpers.
+  - `src/db/index.ts`: Dual cloud Neon (`@neondatabase/serverless`) and local Postgres (`pg`) Drizzle driver switch.
+  - `src/db/reset-demo.ts`: Guarded demo reset and seeding.
+- **Single-Repo Mode Isolation (`APP_MODE`):** Every feature must support `public-demo`, `client-demo`, `production`, and `self-hosted` from this single codebase:
+  - **Config-driven branding:** Never hardcode client names, logos, or industry terms into shared components; read them from `src/config/runtime.ts`.
+  - **Demo Reset Protection:** Any demo reset UI, Server Action, or `/api/demo/reset` route MUST verify `isDemoMode` on the server and return `403` in `production` or `self-hosted`.
+  - **Seed & Reset Parity:** Whenever you add or alter a Drizzle table/column, update `src/db/reset-demo.ts` in the same task so the reset button never breaks.
 
-## Engineering rules
-- Specs live in `specs/<NNN>-<slug>/` (`spec.md`, `plan.md`, `tasks.md`). Index: `specs/INDEX.md`. Material changes need an approved spec.
-- Use Bun. This is Next.js 15 App Router: read the relevant guide in `node_modules/next/dist/docs/` if present before changing framework code.
-- Money is integer cents on any new code (see spec 002 for migrating existing float math).
-- Server decides tenant: never trust a client-supplied `yardId` once spec 001 lands.
-- Never commit `.env*` files with real values. Migrations need rollback notes.
-- Before declaring work done run `bun run verify` (added by spec 001) and paste real output in the PR.
+## Fast Execution (Auto-Approved)
+- Read any non-secret file in the repo.
+- Create/edit files in `src/`, `drizzle/`, `scripts/`, `tests/`, and `STATUS.md`.
+- Run `bun run lint`, `bun run typecheck` (`bunx tsc --noEmit`), `bun test`, `bun run build`, and `bunx drizzle-kit generate`.
+- Stage and commit locally (`git add`, `git commit`).
+
+## Mandatory Guardrails (Stop & Ask First)
+- Modifying `spec.md`, `AGENTS.md`, `CLAUDE.md`, `next.config.*`, `drizzle.config.ts`, `Dockerfile`, `docker-compose.yml`, or `.env*`.
+- Installing/upgrading packages (`bun add`, `bun remove`).
+- **Database Execution:** NEVER run `drizzle-kit push`, `drizzle-kit migrate`, `drizzle-kit drop`, or reset/seed scripts without explicit confirmation and verifying `DATABASE_URL` points to local Postgres (not Neon).
+- Running `git push`, `git reset --hard`, or external network/webhook calls.
+
+## END / Relay Protocol (After Every Task)
+1. Run `bun run typecheck && bun run lint` and verify zero errors.
+2. Check off the completed task in `STATUS.md`, update **Next Step**, and add any gotchas under **Handoff Notes**.
+3. Commit locally (`git add -A && git commit -m "..."`) so another agent can take over immediately if usage limits hit.
+
