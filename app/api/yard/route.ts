@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { getDb, isDatabaseConfigured } from '@/src/db';
 import { yards } from '@/src/db/schema';
-import { ensureDefaultYardSeeded } from '@/src/db/seed';
 import { mapYardRow } from '@/src/db/mappers';
 import { verifySessionToken } from '@/lib/server-auth';
-import { DEFAULT_YARD_PROFILE } from '@/lib/yard-store';
+import { getRequestYard } from '@/lib/demo-session';
+import { getRuntimeMode } from '@/lib/runtime-mode';
 
 export async function PUT(request: NextRequest) {
   if (!isDatabaseConfigured()) {
@@ -14,9 +14,13 @@ export async function PUT(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const yardId = typeof body.id === 'string' && body.id.trim() ? body.id.trim() : DEFAULT_YARD_PROFILE.id;
-
-    const existing = await ensureDefaultYardSeeded(yardId);
+    const existing = await getRequestYard(request, body);
+    if (!existing) {
+      return NextResponse.json(
+        { error: getRuntimeMode() === 'hosted_demo' ? 'Start a demo session first.' : 'Yard workspace not found.' },
+        { status: getRuntimeMode() === 'hosted_demo' ? 401 : 404 }
+      );
+    }
 
     // Enforce manager session and yard tenant isolation when pilot mode is already active
     const session = verifySessionToken(request.headers.get('authorization'));
@@ -51,17 +55,20 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid rate values.' }, { status: 400 });
     }
 
+    const isHostedDemo = getRuntimeMode() === 'hosted_demo';
     const techPin =
-      typeof body.techPin === 'string' && body.techPin.trim().length >= 4
+      !isHostedDemo && typeof body.techPin === 'string' && body.techPin.trim().length >= 4
         ? body.techPin.trim().slice(0, 16)
         : existing.techPin;
     const managerPin =
-      typeof body.managerPin === 'string' && body.managerPin.trim().length >= 4
+      !isHostedDemo && typeof body.managerPin === 'string' && body.managerPin.trim().length >= 4
         ? body.managerPin.trim().slice(0, 16)
         : existing.managerPin;
 
     const pilotModeEnabled =
-      typeof body.pilotModeEnabled === 'boolean' ? body.pilotModeEnabled : existing.pilotModeEnabled;
+      !isHostedDemo && typeof body.pilotModeEnabled === 'boolean'
+        ? body.pilotModeEnabled
+        : existing.pilotModeEnabled;
 
     const db = getDb();
     const [updated] = await db
@@ -82,7 +89,7 @@ export async function PUT(request: NextRequest) {
       .where(eq(yards.id, existing.id))
       .returning();
 
-    return NextResponse.json({ yardProfile: mapYardRow(updated, true) });
+    return NextResponse.json({ yardProfile: mapYardRow(updated, getRuntimeMode() !== 'client_production') });
   } catch (error) {
     console.error('Failed to update yard profile:', error);
     return NextResponse.json({ error: 'Failed to save yard settings.' }, { status: 500 });

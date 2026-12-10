@@ -2,13 +2,13 @@ import { YardProfile, RentalContract, ReturnCheckIn, EquipmentAsset } from './ty
 import { INITIAL_EQUIPMENT, INITIAL_CONTRACTS, INITIAL_CHECKINS } from './sample-data';
 
 export const DEFAULT_YARD_PROFILE: YardProfile = {
-  id: 'yard-denver-west',
-  name: 'Front Range Equipment Rentals',
-  slug: 'front-range-rentals',
+  id: 'example-yard-demo',
+  name: 'Example Yard Rentals (Demo)',
+  slug: 'example-yard-demo',
   logoUrl: '',
-  phone: '720-460-9281',
-  email: 'counter@frontrangerentals.com',
-  address: '12840 W Colfax Ave, Lakewood, CO 80215',
+  phone: '303-555-0100',
+  email: 'counter@example.com',
+  address: '9876 W Colfax Ave, Lakewood, CO 80215',
   dieselPricePerGallon: 7.50,
   unleadedPricePerGallon: 5.50,
   defaultOvertimeHourlyRate: 65.00,

@@ -15,6 +15,9 @@ CREATE TABLE IF NOT EXISTS yards (
   tech_pin VARCHAR(16) NOT NULL DEFAULT '4420',
   manager_pin VARCHAR(16) NOT NULL DEFAULT '9900',
   pilot_mode_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  is_demo BOOLEAN NOT NULL DEFAULT FALSE,
+  expires_at TIMESTAMPTZ,
+  last_demo_reset_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

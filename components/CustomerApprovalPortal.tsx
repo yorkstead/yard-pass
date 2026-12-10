@@ -100,7 +100,7 @@ export function CustomerApprovalPortal({
                   YardPass · Return Verification
                 </span>
                 <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-                  {yardProfile?.name || 'Front Range Equipment Rentals'}
+                  {yardProfile?.name || 'Example Yard Rentals (Demo)'}
                 </h1>
                 {yardProfile?.address && (
                   <p className="text-[11px] text-slate-400 mt-0.5">{yardProfile.address} · {yardProfile.phone}</p>

@@ -7,6 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "check:fictional": "bun run scripts/check-fictional-data.ts",
+    "verify": "bun run lint && bun run typecheck && bun run test && bun run check:fictional && bun run build",
     "clean": "next clean"
   },
   "dependencies": {

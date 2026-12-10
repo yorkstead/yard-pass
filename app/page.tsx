@@ -63,7 +63,7 @@ export default function Page() {
 
   // Role & PIN Auth
   const [userRole, setUserRole] = useState<UserRole>('yard_tech');
-  const [userName, setUserName] = useState<string>('Marcus Cole (Yard Lead)');
+  const [userName, setUserName] = useState<string>('Sample Yard Lead');
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
   const [pinTargetRole, setPinTargetRole] = useState<'yard_tech' | 'counter_manager'>('yard_tech');
 
@@ -117,7 +117,7 @@ export default function Page() {
         setCheckIns(localCheckIns);
         if (localProfile.pilotModeEnabled) {
           setUserRole('yard_tech');
-          setUserName('Marcus Cole (Yard Lead)');
+           setUserName('Sample Yard Lead');
         }
       }
 
@@ -133,7 +133,7 @@ export default function Page() {
           setYardProfile(data.yardProfile);
           if (data.yardProfile.pilotModeEnabled) {
             setUserRole('yard_tech');
-            setUserName('Marcus Cole (Yard Lead)');
+             setUserName('Sample Yard Lead');
           }
         }
         if (Array.isArray(data.equipmentList)) setEquipmentList(data.equipmentList);

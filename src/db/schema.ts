@@ -31,6 +31,9 @@ export const yards = pgTable('yards', {
   techPin: varchar('tech_pin', { length: 128 }).notNull().default('4420'),
   managerPin: varchar('manager_pin', { length: 128 }).notNull().default('9900'),
   pilotModeEnabled: boolean('pilot_mode_enabled').notNull().default(false),
+  isDemo: boolean('is_demo').notNull().default(false),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  lastDemoResetAt: timestamp('last_demo_reset_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

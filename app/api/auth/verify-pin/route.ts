@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { getDb, isDatabaseConfigured } from '@/src/db';
 import { yards } from '@/src/db/schema';
-import { ensureDefaultYardSeeded } from '@/src/db/seed';
 import { createSessionToken, timingSafePinEqual } from '@/lib/server-auth';
-import { DEFAULT_YARD_PROFILE } from '@/lib/yard-store';
+import { getRequestYard } from '@/lib/demo-session';
+import { getRuntimeMode } from '@/lib/runtime-mode';
 
 export async function POST(request: NextRequest) {
   if (!isDatabaseConfigured()) {
@@ -13,7 +13,6 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const yardId = typeof body.yardId === 'string' && body.yardId.trim() ? body.yardId.trim() : DEFAULT_YARD_PROFILE.id;
     const role = body.role === 'counter_manager' ? 'counter_manager' : 'yard_tech';
     const pin = typeof body.pin === 'string' ? body.pin.trim() : '';
     const userName =
@@ -27,12 +26,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'PIN is required.' }, { status: 400 });
     }
 
-    await ensureDefaultYardSeeded(yardId);
-    const db = getDb();
-    const [yard] = await db.select().from(yards).where(eq(yards.id, yardId)).limit(1);
-
+    const yard = await getRequestYard(request, body);
     if (!yard) {
-      return NextResponse.json({ error: 'Yard workspace not found.' }, { status: 404 });
+      return NextResponse.json(
+        { error: getRuntimeMode() === 'hosted_demo' ? 'Start a demo session first.' : 'Yard workspace not found.' },
+        { status: getRuntimeMode() === 'hosted_demo' ? 401 : 404 }
+      );
     }
 
     const expectedPin = role === 'counter_manager' ? yard.managerPin : yard.techPin;

@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { desc, eq } from 'drizzle-orm';
 import { getDb, isDatabaseConfigured } from '@/src/db';
 import { equipmentAssets, rentalContracts, returnCheckIns } from '@/src/db/schema';
-import { ensureDefaultYardSeeded } from '@/src/db/seed';
 import { mapCheckInRow, mapContractRow, mapEquipmentRow, mapYardRow } from '@/src/db/mappers';
 import { verifySessionToken } from '@/lib/server-auth';
-import { DEFAULT_YARD_PROFILE } from '@/lib/yard-store';
+import { getRequestYard } from '@/lib/demo-session';
+import { getRuntimeMode } from '@/lib/runtime-mode';
 
 export async function GET(request: NextRequest) {
   if (!isDatabaseConfigured()) {
@@ -16,12 +16,23 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const requestedYardId = request.nextUrl.searchParams.get('yardId')?.trim() || DEFAULT_YARD_PROFILE.id;
-    const yardRow = await ensureDefaultYardSeeded(requestedYardId);
+    const yardRow = await getRequestYard(request);
+    if (!yardRow) {
+      return NextResponse.json(
+        getRuntimeMode() === 'hosted_demo'
+          ? { configured: false, error: 'Start a demo session first by calling POST /api/demo/session.' }
+          : { configured: false, error: 'Yard workspace not found.' },
+        { status: getRuntimeMode() === 'hosted_demo' ? 401 : 404 }
+      );
+    }
     const db = getDb();
 
     const session = verifySessionToken(request.headers.get('authorization'));
-    const includePins = !yardRow.pilotModeEnabled || session?.role === 'counter_manager';
+    const mode = getRuntimeMode();
+    const includePins =
+      mode === 'hosted_demo' ||
+      (mode !== 'client_production' &&
+        (!yardRow.pilotModeEnabled || session?.role === 'counter_manager'));
 
     const [eqRows, contractRows, checkInRows] = await Promise.all([
       db.select().from(equipmentAssets).where(eq(equipmentAssets.yardId, yardRow.id)),

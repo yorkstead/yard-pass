@@ -64,7 +64,7 @@ export function ReturnSettlementCertificate({
               Equipment Return & Settlement Certificate
             </h1>
             <p className="text-xs text-slate-600 mt-1">
-              {yardProfile?.name || 'Front Range Equipment Rentals'} · Gate Receiving · {yardProfile?.address || '12840 W Colfax Ave, Lakewood, CO'} · {yardProfile?.phone || '720-460-9281'}
+              {yardProfile?.name || 'Example Yard Rentals (Demo)'} · Gate Receiving · {yardProfile?.address || '9876 W Colfax Ave, Lakewood, CO'} · {yardProfile?.phone || '303-555-0100'}
             </p>
           </div>
 
@@ -231,7 +231,7 @@ export function ReturnSettlementCertificate({
             </p>
             <div className="pt-2 border-t border-slate-200 font-mono">
               <div className="font-bold text-slate-900">{checkIn.techName}</div>
-              <div className="text-[10px] text-slate-500">Yard Lead & Receiver · Employee ID #741</div>
+              <div className="text-[10px] text-slate-500">Yard Lead & Receiver</div>
             </div>
           </div>
 
@@ -264,7 +264,7 @@ export function ReturnSettlementCertificate({
 
         {/* Footer Guarantee */}
         <div className="mt-8 pt-4 border-t border-slate-100 text-center text-[10px] text-slate-400 font-mono">
-          Powered by YardPass Systems · Licensed to Front Range Equipment Rentals · All rights reserved
+          Powered by YardPass Systems · {yardProfile?.name || 'Example Yard Rentals (Demo)'}
         </div>
       </div>
     </div>

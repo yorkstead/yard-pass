@@ -29,8 +29,14 @@ export async function ensureSchemaInitialized(): Promise<void> {
         tech_pin VARCHAR(128) NOT NULL DEFAULT '4420',
         manager_pin VARCHAR(128) NOT NULL DEFAULT '9900',
         pilot_mode_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+        is_demo BOOLEAN NOT NULL DEFAULT FALSE,
+        expires_at TIMESTAMPTZ,
+        last_demo_reset_at TIMESTAMPTZ,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE yards ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE yards ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
+      ALTER TABLE yards ADD COLUMN IF NOT EXISTS last_demo_reset_at TIMESTAMPTZ;
 
       CREATE TABLE IF NOT EXISTS equipment_assets (
         id VARCHAR(64) PRIMARY KEY,

@@ -21,7 +21,7 @@ export function YardPinLoginModal({
 }: YardPinLoginModalProps) {
   const [pin, setPin] = useState('');
   const [userName, setUserName] = useState(
-    targetRole === 'yard_tech' ? 'Marcus Cole (Yard Lead)' : 'Counter Manager'
+    targetRole === 'yard_tech' ? 'Sample Yard Lead' : 'Sample Counter Manager'
   );
   const [errorMsg, setErrorMsg] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);

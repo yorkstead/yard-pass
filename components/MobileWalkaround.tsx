@@ -241,7 +241,7 @@ export function MobileWalkaround({ contract, equipment, yardProfile, onComplete,
       contractId: contract.id,
       equipmentId: equipment.id,
       timestamp: getCurrentTimestamp(),
-      techName: 'Marcus Cole (Yard Lead)',
+      techName: 'Sample Yard Lead',
       returnMeterHours: returnMeter,
       returnFuelPercent: fuelPercent,
       calculatedFuelDeficitGallons: fuelDeficitGallons,
@@ -772,7 +772,7 @@ export function MobileWalkaround({ contract, equipment, yardProfile, onComplete,
                   Step 4: Customer Verification & Sign-Off
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  Select how Dave Miller ({contract.company}) will authorize this return before exiting the yard gate.
+                  Select how {contract.customerName} ({contract.company}) will authorize this return before exiting the yard gate.
                 </p>
               </div>
 

@@ -6,7 +6,7 @@ YardPass is a Yorkstead product: equipment-rental yard return check-in (meter an
 - Business direction (Brandon, 2026-12-01): Yorkstead finds gaps where no system exists, builds one engine, and licenses semi-proprietary versions to clients one industry at a time. Do not invent pricing, commitments, or customer claims. Pricing lives in the Notion "Pricing" page, never in this repo.
 - Workflow: Brandon brainstorms with the project manager, the PM writes a Spec Kit style spec under `specs/`, OpenCode implements, the PM double-checks, Brandon merges. Every gate goes through Brandon.
 - Hard rule: agents never send communication outside Yorkstead. Only Brandon or Erica send.
-- The only business phone is 720-460-9281. It must never appear in demo data, fixtures, or UI. Demo data uses fictional numbers in the reserved 555-0100 to 555-0199 range and `example.com` emails.
+- A real Yorkstead business phone must never appear in demo data, fixtures, docs, or UI. Demo data uses fictional numbers in the reserved 555-0100 to 555-0199 range and `example.com` emails.
 - This repo may be public: no customer names, real PII, secrets, or pricing.
 
 ## Engineering rules

@@ -12,10 +12,10 @@ interface NewDropOffModalProps {
 
 export function NewDropOffModal({ equipmentList, onAddContract, onClose }: NewDropOffModalProps) {
   const [selectedEquipmentId, setSelectedEquipmentId] = useState(equipmentList[0]?.id || '');
-  const [company, setCompany] = useState('Frontier Civil Grading');
-  const [customerName, setCustomerName] = useState('Bill Rawlings');
-  const [phone, setPhone] = useState('720-555-8321');
-  const [email, setEmail] = useState('bill@frontiercivil.com');
+  const [company, setCompany] = useState('Sample Contractor Co');
+  const [customerName, setCustomerName] = useState('Sample Contractor E');
+  const [phone, setPhone] = useState('303-555-0105');
+  const [email, setEmail] = useState('contractor-e@example.com');
   const [outgoingHours, setOutgoingHours] = useState('412.0');
   const [maxHours, setMaxHours] = useState('16.0');
 

@@ -11,7 +11,7 @@ Real customer auth, private photo storage, money-math changes, and migrations to
 ## Requirements
 
 ### R1. Neutral fictional data
-- No occurrence of `720-460-9281`, `720-515-8456`, or `720-331-4865` anywhere in the repo (source, seeds, fixtures, docs, certificate fallbacks).
+- No occurrence of the retired real business phone numbers anywhere in the repo (source, seeds, fixtures, docs, certificate fallbacks). The scanner constructs these values from string fragments so they do not appear in the repository.
 - All fictional phone numbers use the reserved range `NNN-555-0100` to `NNN-555-0199`. Fix `lib/sample-data.ts`, `components/NewDropOffModal.tsx:17`, `lib/yard-store.ts`, `components/ReturnSettlementCertificate.tsx:67`.
 - Demo yard email uses `example.com` (for example `counter@example.com`). Customer emails in samples use `example.com`/`example.org`.
 - Rename the demo yard to a clearly fictional name, `Example Yard Rentals (Demo)`, and slug `example-yard-demo`. Keep the Lakewood-style fictional address but with a made-up street number.
@@ -48,7 +48,7 @@ Real customer auth, private photo storage, money-math changes, and migrations to
 - Add unit tests for: cookie sign/verify and expiry, demo yard clone id uniqueness, `check-fictional-data`, reset cooldown. Add route tests for: demo cookie required, client yardId ignored, reset affects only the caller's yard.
 
 ## Acceptance
-1. `grep -rn "720-460-9281" .` returns nothing (excluding `.git`).
+1. A source scan for the retired real phone numbers returns no matches (excluding `.git`).
 2. Two browsers (or two cookie jars) loading the demo each get their own yard; a signature, new drop-off, or photo in one never appears in the other.
 3. Reset in browser A restores A's seed state and leaves B untouched.
 4. A visitor cannot change PINs or pilot mode in demo, and cannot request another yard's workspace by passing `?yardId=`.

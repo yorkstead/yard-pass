@@ -1,18 +1,9 @@
 import crypto from 'crypto';
 import type { UserRole } from '@/lib/types';
-
-declare global {
-  var _yardpassSessionSecret: string | undefined;
-}
+import { getSessionSecret as getConfiguredSessionSecret } from '@/lib/runtime-mode';
 
 function getSessionSecret(): string {
-  if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16) {
-    return process.env.SESSION_SECRET;
-  }
-  if (!global._yardpassSessionSecret) {
-    global._yardpassSessionSecret = crypto.randomBytes(32).toString('hex');
-  }
-  return global._yardpassSessionSecret;
+  return getConfiguredSessionSecret();
 }
 
 export interface SignedSessionPayload {
