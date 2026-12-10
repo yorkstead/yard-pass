@@ -21,7 +21,11 @@ export function checkPhoneData(
     if (source.includes(number)) findings.push(`${filePath}: retired phone number found`);
   }
 
-  if (filePath.endsWith('lib/sample-data.ts') || filePath.endsWith('src/db/seed.ts')) {
+  if (
+    filePath.endsWith('src/lib/sample-data.ts') ||
+    filePath.endsWith('src/db/seed.ts') ||
+    filePath.endsWith('src/db/reset-demo.ts')
+  ) {
     const phonePattern = /\b\d{3}-\d{3}-\d{4}\b/g;
     for (const match of source.matchAll(phonePattern)) {
       if (!/^\d{3}-555-01\d{2}$/.test(match[0])) {
