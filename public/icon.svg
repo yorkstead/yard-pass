@@ -1,13 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="120 120 784 784" width="1024" height="1024" fill="none">
-  <style>:root{color:#11161D}@media(prefers-color-scheme:dark){:root{color:#F7F6F0}}</style>
-  <rect x="196" y="422" width="60" height="410" fill="currentColor" />
-  <rect x="320" y="476" width="508" height="344" fill="none" stroke="currentColor" stroke-width="48" stroke-linejoin="miter" />
-  <rect x="392" y="562" width="364" height="60" fill="#0A84FF" />
-  <line x1="392" y1="700" x2="584" y2="700" stroke="currentColor" stroke-width="44" stroke-linecap="square" />
-  <polygon points="306,326 394,304 364,374 276,396" fill="currentColor" />
-  <polygon points="448,292 536,270 506,340 418,362" fill="currentColor" />
-  <polygon points="590,256 678,234 648,304 560,326" fill="currentColor" />
-  <polygon points="732,222 820,200 790,270 702,292" fill="currentColor" />
-  <path fill-rule="evenodd" d="M 226 308 A 56 56 0 1 0 226 420 A 56 56 0 1 0 226 308 Z M 226 346 A 18 18 0 1 1 226 382 A 18 18 0 1 1 226 346 Z" fill="#FDE68A" />
-  <circle cx="226" cy="364" r="56" fill="none" stroke="currentColor" stroke-width="18" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<style>:root{color:#111520;--yorkstead-tape:#111520}@media(prefers-color-scheme:dark){:root{color:#FFFFFF;--yorkstead-tape:#DCE2EB}}</style>
+<g fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+<rect x="24" y="170" width="150" height="46" rx="23"/>
+<rect x="15" y="161" width="168" height="64" rx="32" stroke-width="5" stroke-dasharray="7 7" stroke-linecap="butt"/>
+<path d="M40 170 V130 H148 L158 170"/>
+<path d="M62 130 V42 H138 V54 H128 L146 130"/>
+<path d="M80 108 V60 H114 L126 108 Z" stroke-width="9"/>
+<path d="M90 130 L102 116 H118 L126 130" stroke-width="9"/>
+<circle cx="60" cy="150" r="7" stroke-width="7"/>
+<path d="M158 152 H184"/>
+</g>
+<g fill="currentColor"><circle cx="54" cy="193" r="13"/><circle cx="99" cy="193" r="13"/><circle cx="144" cy="193" r="13"/></g>
+<path d="M184 146 Q184 138 192 138 H198 L238 208 Q241 216 233 216 H202 C182 216 172 200 178 178 Z" fill="#1A85FF" stroke="#1A85FF" stroke-width="6" stroke-linejoin="round"/>
 </svg>
