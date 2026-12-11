@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { getPublicBranding, type PublicBranding } from '@/config/branding';
 import {
   RentalContract,
@@ -45,6 +45,8 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
+import { YardPassIcon, YorksteadSystemsIcon } from '@/components/yorkstead-icons';
+import { THEME_STORAGE_KEY } from '@/theme/theme-script';
 
 type AppView = 'dispatch' | 'walkaround' | 'customer_view' | 'certificate';
 
@@ -54,6 +56,21 @@ interface ClientRuntimeInfo {
   demoIsolation: 'per-visitor' | 'shared' | null;
   branding: PublicBranding;
 }
+
+const subscribeToTheme = (callback: () => void) => {
+  const observer = new MutationObserver(callback);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class'],
+  });
+  window.addEventListener('storage', callback);
+  return () => {
+    observer.disconnect();
+    window.removeEventListener('storage', callback);
+  };
+};
+const getIsDarkSnapshot = () => document.documentElement.classList.contains('dark');
+const getServerDarkSnapshot = () => false;
 
 export default function Page() {
   const [yardProfile, setYardProfile] = useState<YardProfile>(DEFAULT_YARD_PROFILE);
@@ -82,7 +99,11 @@ export default function Page() {
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [isResettingDemo, setIsResettingDemo] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const isDarkMode = useSyncExternalStore(
+    subscribeToTheme,
+    getIsDarkSnapshot,
+    getServerDarkSnapshot,
+  );
   const [runtimeInfo, setRuntimeInfo] = useState<ClientRuntimeInfo>(() => ({
     appMode: 'public-demo',
     isDemoMode: false,
@@ -266,15 +287,16 @@ export default function Page() {
   };
 
   const toggleDarkMode = () => {
-    setIsDarkMode((prev) => {
-      const next = !prev;
-      if (next) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-      return next;
-    });
+    const next = !isDarkMode;
+    const root = document.documentElement;
+    root.classList.toggle('dark', next);
+    root.dataset.theme = next ? 'dark' : 'light';
+    root.style.colorScheme = next ? 'dark' : 'light';
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, next ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors
+    }
   };
 
   const activeContract = contracts.find((c) => c.id === activeContractId) || contracts[0];
@@ -577,28 +599,26 @@ export default function Page() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased transition-colors duration-200">
-      <header className="no-print sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div className="min-h-screen flex flex-col bg-background text-foreground font-sans antialiased">
+      <header className="no-print sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Wordmark */}
           <button
             type="button"
             onClick={() => setCurrentView('dispatch')}
-            className="flex items-center gap-2.5 text-lg font-black tracking-tight text-slate-950 dark:text-white whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity"
+            className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity"
           >
-            <span className="size-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-mono font-bold text-sm">
-              {runtimeInfo.branding.appInitials}
-            </span>
+            <YardPassIcon size={36} className="shrink-0" />
             <span>{runtimeInfo.branding.appName}</span>
           </button>
 
           {/* Zone 2: Navigation Links */}
-          <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-muted-foreground">
             <button
               type="button"
               onClick={() => setCurrentView('dispatch')}
-              className={`hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 ${
-                currentView === 'dispatch' ? 'text-amber-600 dark:text-amber-400 font-bold' : ''
+              className={`hover:text-foreground transition-colors whitespace-nowrap shrink-0 ${
+                currentView === 'dispatch' ? 'text-primary-text font-bold' : ''
               }`}
             >
               Gate Queue
@@ -609,8 +629,8 @@ export default function Page() {
                 setActiveContractId(contracts.find((c) => c.status === 'at_gate_pending')?.id || contracts[0]?.id || 'rc-10482');
                 setCurrentView('walkaround');
               }}
-              className={`hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 ${
-                currentView === 'walkaround' ? 'text-amber-600 dark:text-amber-400 font-bold' : ''
+              className={`hover:text-foreground transition-colors whitespace-nowrap shrink-0 ${
+                currentView === 'walkaround' ? 'text-primary-text font-bold' : ''
               }`}
             >
               Mobile Walkaround
@@ -622,8 +642,8 @@ export default function Page() {
                 if (targetId) setActiveContractId(targetId);
                 setCurrentView('customer_view');
               }}
-              className={`hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 ${
-                currentView === 'customer_view' ? 'text-amber-600 dark:text-amber-400 font-bold' : ''
+              className={`hover:text-foreground transition-colors whitespace-nowrap shrink-0 ${
+                currentView === 'customer_view' ? 'text-primary-text font-bold' : ''
               }`}
             >
               Customer Phone Link
@@ -635,8 +655,8 @@ export default function Page() {
                 if (closedId) setActiveContractId(closedId);
                 setCurrentView('certificate');
               }}
-              className={`hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 ${
-                currentView === 'certificate' ? 'text-amber-600 dark:text-amber-400 font-bold' : ''
+              className={`hover:text-foreground transition-colors whitespace-nowrap shrink-0 ${
+                currentView === 'certificate' ? 'text-primary-text font-bold' : ''
               }`}
             >
               Settlement PDF
@@ -644,7 +664,7 @@ export default function Page() {
             <button
               type="button"
               onClick={() => setIsSettingsModalOpen(true)}
-              className="hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 text-slate-500"
+              className="hover:text-foreground transition-colors whitespace-nowrap shrink-0 text-muted-foreground"
             >
               Yard Rules
             </button>
@@ -660,9 +680,9 @@ export default function Page() {
                 setPinTargetRole(userRole === 'yard_tech' ? 'counter_manager' : 'yard_tech');
                 setIsPinModalOpen(true);
               }}
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-[11px] font-mono font-medium hover:border-amber-400 transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-card text-[11px] font-mono font-medium hover:border-foreground/40 transition-colors"
             >
-              <KeyRound className="size-3 text-amber-500" />
+              <KeyRound className="size-3 text-primary-text" />
               <span>{userRole === 'yard_tech' ? 'Tech PIN' : 'Manager'}</span>
             </button>
 
@@ -670,7 +690,7 @@ export default function Page() {
               type="button"
               onClick={toggleDarkMode}
               aria-label="Toggle dark mode"
-              className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="p-2 rounded-md border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
             >
               {isDarkMode ? <Sun className="size-4" /> : <Moon className="size-4" />}
             </button>
@@ -678,7 +698,7 @@ export default function Page() {
             <button
               type="button"
               onClick={() => setIsNewDropOffModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-950 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 shadow-sm"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="size-3.5" />
               <span>Gate Drop-Off</span>
@@ -687,22 +707,22 @@ export default function Page() {
         </div>
 
         {/* Workspace Posture Bar */}
-        <div className="bg-slate-50 dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800/80 px-4 py-2">
+        <div className="bg-surface border-t border-border px-4 py-2">
           <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 text-[11px]">
-              <span className="font-semibold text-slate-800 dark:text-slate-200">
+              <span className="font-semibold text-foreground">
                 {yardProfile.name}
               </span>
-              <span className="text-slate-400">·</span>
-              <span className="text-slate-500">
-                Logged in: <strong className="text-slate-700 dark:text-slate-300">{userName}</strong>
+              <span className="text-muted-foreground">·</span>
+              <span className="text-muted-foreground">
+                Logged in: <strong className="text-foreground">{userName}</strong>
               </span>
               {yardProfile.pilotModeEnabled || !runtimeInfo.isDemoMode ? (
-                <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold">
+                <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded border border-warning-border bg-warning text-warning-foreground font-bold">
                   {runtimeInfo.appMode === 'self-hosted' ? 'Self-Hosted Active' : 'Production Active'}
                 </span>
               ) : (
-                <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded border border-warning-border bg-warning text-warning-foreground font-semibold">
                   {runtimeInfo.demoIsolation === 'shared' ? 'Client Demo' : 'Demo Mode'}
                 </span>
               )}
@@ -713,10 +733,10 @@ export default function Page() {
                 <button
                   type="button"
                   onClick={() => setCurrentView('dispatch')}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
                     currentView === 'dispatch'
-                      ? 'bg-amber-500 text-slate-950 font-bold'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
+                      ? 'bg-primary text-primary-foreground font-semibold'
+                      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                   }`}
                 >
                   1. Yard Queue
@@ -724,10 +744,10 @@ export default function Page() {
                 <button
                   type="button"
                   onClick={() => setCurrentView('walkaround')}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
                     currentView === 'walkaround'
-                      ? 'bg-amber-500 text-slate-950 font-bold'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
+                      ? 'bg-primary text-primary-foreground font-semibold'
+                      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                   }`}
                 >
                   2. Yard Tech Walkaround
@@ -735,10 +755,10 @@ export default function Page() {
                 <button
                   type="button"
                   onClick={() => setCurrentView('customer_view')}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
                     currentView === 'customer_view'
-                      ? 'bg-amber-500 text-slate-950 font-bold'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
+                      ? 'bg-primary text-primary-foreground font-semibold'
+                      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                   }`}
                 >
                   3. Driver Zero-Login Link
@@ -746,10 +766,10 @@ export default function Page() {
                 <button
                   type="button"
                   onClick={() => setCurrentView('certificate')}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
                     currentView === 'certificate'
-                      ? 'bg-amber-500 text-slate-950 font-bold'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
+                      ? 'bg-primary text-primary-foreground font-semibold'
+                      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                   }`}
                 >
                   4. Locked Receipt PDF
@@ -757,7 +777,7 @@ export default function Page() {
                 <button
                   type="button"
                   onClick={() => setIsResetConfirmOpen(true)}
-                  className="ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 text-[11px] font-medium transition-colors"
+                  className="ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-card text-foreground hover:bg-accent text-[11px] font-medium transition-colors"
                 >
                   <RotateCcw className="size-3" />
                   <span>Reset Demo</span>
@@ -771,7 +791,7 @@ export default function Page() {
                     setPinTargetRole(userRole === 'yard_tech' ? 'counter_manager' : 'yard_tech');
                     setIsPinModalOpen(true);
                   }}
-                  className="text-[11px] text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1"
+                  className="text-[11px] text-primary-text hover:underline flex items-center gap-1"
                 >
                   <KeyRound className="size-3" />
                   Switch to {userRole === 'yard_tech' ? 'Counter Dispatch' : 'Yard Tech Mode'}
@@ -803,7 +823,7 @@ export default function Page() {
       )}
 
       {/* Main Content Viewport */}
-      <main className="py-6 sm:py-8">
+      <main className="flex-1 py-6 sm:py-8">
         {currentView === 'dispatch' && (
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <CounterDispatchBoard
@@ -968,6 +988,16 @@ export default function Page() {
 
       {/* PWA Network Offline Toast */}
       <OfflineIndicator />
+
+      <footer className="no-print border-t border-border bg-surface/60">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <YorksteadSystemsIcon size={24} />
+            <span>Built by Yorkstead Systems</span>
+          </div>
+          <span>Denver, Colorado · yorkstead.com</span>
+        </div>
+      </footer>
     </div>
   );
 }

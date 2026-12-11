@@ -1,11 +1,29 @@
 import type { Metadata, Viewport } from 'next';
+import { Geist, Geist_Mono } from 'next/font/google';
 import { getPublicBranding } from '@/config/branding';
+import {
+  loadCustomerThemeFromEnv,
+  renderCustomerThemeCss,
+  themeInitScript,
+} from '@/theme';
 import './globals.css';
+
+const geistSans = Geist({
+  variable: '--font-geist-sans',
+  weight: ['400', '500', '600', '700'],
+  subsets: ['latin'],
+});
+
+const geistMono = Geist_Mono({
+  variable: '--font-geist-mono',
+  weight: ['400', '600', '700'],
+  subsets: ['latin'],
+});
 
 const branding = getPublicBranding();
 
 export const viewport: Viewport = {
-  themeColor: '#f59e0b',
+  themeColor: '#11161D',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -45,9 +63,32 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const customerTheme = loadCustomerThemeFromEnv({
+    ...process.env,
+    NEXT_PUBLIC_APP_NAME: branding.appName,
+    NEXT_PUBLIC_CLIENT_NAME: branding.clientName,
+    NEXT_PUBLIC_TRADE_TYPE: branding.tradeType,
+  });
+  const customCss = renderCustomerThemeCss(customerTheme);
+
   return (
-    <html lang="en">
-      <body suppressHydrationWarning>{children}</body>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {customCss ? (
+          <style
+            id="yorkstead-customer-theme"
+            dangerouslySetInnerHTML={{ __html: customCss }}
+          />
+        ) : null}
+      </head>
+      <body className="bg-background text-foreground antialiased" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }
