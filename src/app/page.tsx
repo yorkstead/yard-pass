@@ -44,6 +44,7 @@ import {
   Plus,
   AlertCircle,
   RotateCcw,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import { YardPassIcon, YorksteadSystemsIcon } from '@/components/yorkstead-icons';
@@ -601,187 +602,84 @@ export default function Page() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground font-sans antialiased">
-      <header className="no-print sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Wordmark */}
-          <button
-            type="button"
-            onClick={() => setCurrentView('dispatch')}
-            className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity"
-          >
-            <YardPassIcon size={36} className="shrink-0" />
-            <span>{runtimeInfo.branding.appName}</span>
-          </button>
-
-          {/* Zone 2: Navigation Links */}
-          <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-muted-foreground">
-            <button
-              type="button"
-              onClick={() => setCurrentView('dispatch')}
-              className={`hover:text-foreground transition-colors whitespace-nowrap shrink-0 ${
-                currentView === 'dispatch' ? 'text-primary-text font-bold' : ''
-              }`}
-            >
-              Gate Queue
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveContractId(contracts.find((c) => c.status === 'at_gate_pending')?.id || contracts[0]?.id || 'rc-10482');
-                setCurrentView('walkaround');
-              }}
-              className={`hover:text-foreground transition-colors whitespace-nowrap shrink-0 ${
-                currentView === 'walkaround' ? 'text-primary-text font-bold' : ''
-              }`}
-            >
-              Mobile Walkaround
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const targetId = contracts.find((c) => c.status === 'at_gate_pending')?.id || contracts[0]?.id;
-                if (targetId) setActiveContractId(targetId);
-                setCurrentView('customer_view');
-              }}
-              className={`hover:text-foreground transition-colors whitespace-nowrap shrink-0 ${
-                currentView === 'customer_view' ? 'text-primary-text font-bold' : ''
-              }`}
-            >
-              Customer Phone Link
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const closedId = contracts.find((c) => c.status === 'signed_and_closed')?.id || contracts[0]?.id;
-                if (closedId) setActiveContractId(closedId);
-                setCurrentView('certificate');
-              }}
-              className={`hover:text-foreground transition-colors whitespace-nowrap shrink-0 ${
-                currentView === 'certificate' ? 'text-primary-text font-bold' : ''
-              }`}
-            >
-              Settlement PDF
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsSettingsModalOpen(true)}
-              className="hover:text-foreground transition-colors whitespace-nowrap shrink-0 text-muted-foreground"
-            >
-              Yard Rules
-            </button>
-          </nav>
-
-          {/* Zone 3: Primary Action + Role/Theme Controls */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <PWAInstallButton />
-
-            <button
-              type="button"
-              onClick={() => {
-                setPinTargetRole(userRole === 'yard_tech' ? 'counter_manager' : 'yard_tech');
-                setIsPinModalOpen(true);
-              }}
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-card text-[11px] font-mono font-medium hover:border-foreground/40 transition-colors"
-            >
-              <KeyRound className="size-3 text-primary-text" />
-              <span>{userRole === 'yard_tech' ? 'Tech PIN' : 'Manager'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleDarkMode}
-              aria-label="Toggle color theme"
-              title={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-card text-foreground transition-colors hover:bg-accent cursor-pointer"
-            >
-              {isDarkMode ? <Sun className="size-4" /> : <Moon className="size-4" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsNewDropOffModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors whitespace-nowrap shrink-0"
-            >
-              <Plus className="size-3.5" />
-              <span>Gate Drop-Off</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Workspace Posture Bar */}
-        <div className="bg-surface border-t border-border px-4 py-2">
-          <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 text-[11px]">
-              <span className="font-semibold text-foreground">
-                {yardProfile.name}
-              </span>
-              <span className="text-muted-foreground">·</span>
-              <span className="text-muted-foreground">
-                Logged in: <strong className="text-foreground">{userName}</strong>
-              </span>
+      <header className="no-print sticky top-0 z-40 w-full bg-background/95 backdrop-blur-md text-foreground border-b border-border">
+        {/* Tier 1: Top Demo Controls Bar */}
+        <div className="bg-surface px-4 py-1.5 border-b border-border text-xs">
+          <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
               {yardProfile.pilotModeEnabled || !runtimeInfo.isDemoMode ? (
-                <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded border border-warning-border bg-warning text-warning-foreground font-bold">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-warning border border-warning-border text-warning-foreground font-mono text-[10px] font-bold uppercase tracking-wider">
+                  <span className="w-1.5 h-1.5 rounded-full bg-warning-foreground" />
                   {runtimeInfo.appMode === 'self-hosted' ? 'Self-Hosted Active' : 'Production Active'}
                 </span>
               ) : (
-                <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded border border-warning-border bg-warning text-warning-foreground font-semibold">
-                  {runtimeInfo.demoIsolation === 'shared' ? 'Client Demo' : 'Demo Mode'}
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-warning border border-warning-border text-warning-foreground font-mono text-[10px] font-bold uppercase tracking-wider">
+                  <span className="w-1.5 h-1.5 rounded-full bg-warning-foreground" />
+                  Mode: {runtimeInfo.demoIsolation === 'shared' ? 'client-demo' : 'public-demo'}
                 </span>
               )}
+              <span className="text-muted-foreground hidden sm:inline">
+                Fictional demo data • 0 real PII
+              </span>
+              <span className="text-muted-foreground hidden md:inline">
+                • Logged in: <strong className="text-foreground">{userName}</strong>
+              </span>
             </div>
 
             {runtimeInfo.isDemoMode && !yardProfile.pilotModeEnabled ? (
-              <div className="flex flex-wrap items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setCurrentView('dispatch')}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
-                    currentView === 'dispatch'
-                      ? 'bg-primary text-primary-foreground font-semibold'
-                      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                  }`}
-                >
-                  1. Yard Queue
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCurrentView('walkaround')}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
-                    currentView === 'walkaround'
-                      ? 'bg-primary text-primary-foreground font-semibold'
-                      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                  }`}
-                >
-                  2. Yard Tech Walkaround
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCurrentView('customer_view')}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
-                    currentView === 'customer_view'
-                      ? 'bg-primary text-primary-foreground font-semibold'
-                      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                  }`}
-                >
-                  3. Driver Zero-Login Link
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCurrentView('certificate')}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
-                    currentView === 'certificate'
-                      ? 'bg-primary text-primary-foreground font-semibold'
-                      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                  }`}
-                >
-                  4. Locked Receipt PDF
-                </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center rounded-lg bg-card p-0.5 border border-border">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView('dispatch')}
+                    className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
+                      currentView === 'dispatch'
+                        ? 'bg-primary text-primary-foreground font-semibold'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    1. Yard Queue
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView('walkaround')}
+                    className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
+                      currentView === 'walkaround'
+                        ? 'bg-primary text-primary-foreground font-semibold'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    2. Walkaround
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView('customer_view')}
+                    className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
+                      currentView === 'customer_view'
+                        ? 'bg-primary text-primary-foreground font-semibold'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    3. Driver Link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView('certificate')}
+                    className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
+                      currentView === 'certificate'
+                        ? 'bg-primary text-primary-foreground font-semibold'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    4. Receipt PDF
+                  </button>
+                </div>
                 <button
                   type="button"
                   onClick={() => setIsResetConfirmOpen(true)}
-                  className="ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-card text-foreground hover:bg-accent text-[11px] font-medium transition-colors"
+                  className="px-2.5 py-1 rounded-md bg-card hover:bg-accent text-foreground border border-border transition flex items-center gap-1 font-medium cursor-pointer"
                 >
-                  <RotateCcw className="size-3" />
+                  <RotateCcw className="w-3 h-3" />
                   <span>Reset Demo</span>
                 </button>
               </div>
@@ -801,6 +699,139 @@ export default function Page() {
               </div>
             )}
           </div>
+        </div>
+
+        {/* Tier 2: Main Branding & Navigation Top Bar */}
+        <div className="mx-auto max-w-7xl px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => setCurrentView('dispatch')}
+            className="flex items-center gap-3 text-left hover:opacity-90 transition-opacity"
+          >
+            <div className="flex items-center gap-2">
+              <span className="w-1.5 h-8 rounded-sm shrink-0 bg-primary" aria-hidden="true" />
+              <YardPassIcon size={38} className="shrink-0" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-foreground text-base sm:text-lg tracking-tight">
+                  {yardProfile.name}
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded font-medium bg-surface text-muted-foreground border border-border hidden sm:inline-block">
+                  Equipment Rental
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {runtimeInfo.branding.appName} • Equipment Return &amp; Settlement
+              </p>
+            </div>
+          </button>
+
+          <nav className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setCurrentView('dispatch')}
+              className={`px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition whitespace-nowrap ${
+                currentView === 'dispatch'
+                  ? 'bg-primary-soft text-primary-text border border-primary/25 font-semibold'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+              }`}
+            >
+              Gate Queue
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveContractId(contracts.find((c) => c.status === 'at_gate_pending')?.id || contracts[0]?.id || 'rc-10482');
+                setCurrentView('walkaround');
+              }}
+              className={`px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition whitespace-nowrap ${
+                currentView === 'walkaround'
+                  ? 'bg-primary-soft text-primary-text border border-primary/25 font-semibold'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+              }`}
+            >
+              Walkaround
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const targetId = contracts.find((c) => c.status === 'at_gate_pending')?.id || contracts[0]?.id;
+                if (targetId) setActiveContractId(targetId);
+                setCurrentView('customer_view');
+              }}
+              className={`px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition whitespace-nowrap ${
+                currentView === 'customer_view'
+                  ? 'bg-primary-soft text-primary-text border border-primary/25 font-semibold'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+              }`}
+            >
+              Phone Link
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const closedId = contracts.find((c) => c.status === 'signed_and_closed')?.id || contracts[0]?.id;
+                if (closedId) setActiveContractId(closedId);
+                setCurrentView('certificate');
+              }}
+              className={`px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition whitespace-nowrap ${
+                currentView === 'certificate'
+                  ? 'bg-primary-soft text-primary-text border border-primary/25 font-semibold'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+              }`}
+            >
+              Settlement PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsSettingsModalOpen(true)}
+              className="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition whitespace-nowrap"
+            >
+              Yard Rules
+            </button>
+
+            <PWAInstallButton />
+
+            <button
+              type="button"
+              onClick={() => {
+                setPinTargetRole(userRole === 'yard_tech' ? 'counter_manager' : 'yard_tech');
+                setIsPinModalOpen(true);
+              }}
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-card text-xs font-mono font-medium hover:bg-accent transition-colors"
+            >
+              <KeyRound className="size-3 text-primary-text" />
+              <span>{userRole === 'yard_tech' ? 'Tech PIN' : 'Manager'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsNewDropOffModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary text-primary-foreground text-xs sm:text-sm font-semibold hover:bg-primary/90 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="size-3.5" />
+              <span>Gate Drop-Off</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleDarkMode}
+              aria-label="Toggle color theme"
+              title={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-card text-foreground transition-colors hover:bg-accent cursor-pointer"
+            >
+              {isDarkMode ? <Sun className="size-4" /> : <Moon className="size-4" />}
+            </button>
+          </nav>
+        </div>
+
+        {/* Tier 3: Compliance Subheader Strip */}
+        <div className="bg-surface/80 border-t border-border px-4 py-1.5 text-center text-[11px] text-muted-foreground flex items-center justify-center gap-1.5">
+          <ShieldCheck className="w-3.5 h-3.5 text-primary-text shrink-0" />
+          <span>
+            Equipment Return Record Only — fictional demo yard data. Not payment processing, ERP posting, or legal advice.
+          </span>
         </div>
       </header>
 
@@ -992,13 +1023,17 @@ export default function Page() {
       <OfflineIndicator />
       {runtimeInfo.isDemoMode && <ContactYorksteadButton />}
 
-      <footer className="no-print border-t border-border bg-surface/60">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <footer className="no-print w-full border-t border-border bg-surface/60 py-4 px-4">
+        <div
+          className={`mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground ${
+            runtimeInfo.isDemoMode ? 'pb-12 sm:pb-0 sm:pr-44' : ''
+          }`}
+        >
           <div className="flex items-center gap-2.5">
-            <YorksteadSystemsIcon size={24} />
+            <YorksteadSystemsIcon size={24} className="shrink-0" />
             <span>Built by Yorkstead Systems</span>
           </div>
-          <span>Denver, Colorado · yorkstead.com</span>
+          <span>{yardProfile.name} · {yardProfile.address}</span>
         </div>
       </footer>
     </div>
