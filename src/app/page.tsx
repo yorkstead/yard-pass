@@ -35,6 +35,7 @@ import { YardSettingsModal } from '@/components/YardSettingsModal';
 import { YardPinLoginModal } from '@/components/YardPinLoginModal';
 import { PWAInstallButton } from '@/components/PWAInstallButton';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
+import { ContactYorksteadButton } from '@/components/ContactYorksteadButton';
 import {
   Smartphone,
   Moon,
@@ -988,6 +989,7 @@ export default function Page() {
 
       {/* PWA Network Offline Toast */}
       <OfflineIndicator />
+      {runtimeInfo.isDemoMode && <ContactYorksteadButton />}
 
       <footer className="no-print border-t border-border bg-surface/60">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
