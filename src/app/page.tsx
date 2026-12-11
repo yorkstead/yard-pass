@@ -690,8 +690,9 @@ export default function Page() {
             <button
               type="button"
               onClick={toggleDarkMode}
-              aria-label="Toggle dark mode"
-              className="p-2 rounded-md border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
+              aria-label="Toggle color theme"
+              title={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-card text-foreground transition-colors hover:bg-accent cursor-pointer"
             >
               {isDarkMode ? <Sun className="size-4" /> : <Moon className="size-4" />}
             </button>
