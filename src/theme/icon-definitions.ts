@@ -1,10 +1,11 @@
 /**
- * Yorkstead Systems — Unified App Icon Architecture (Background-Free Transparent SVGs)
+ * Yorkstead Systems — Unified App Icon Architecture (Drive Icon Kit)
  *
- * - Tight cropped viewBox="120 120 784 784" with zero background tile
- * - Uses `currentColor` for primary structural strokes (#11161D in light, #F7F6F0 in dark)
- * - Signal Electric Blue (#0A84FF), Approval Emerald Green (#16A34A), Sticky-Note Amber (#FDE68A)
- * - Flat matte fills, uniform geometric strokes, zero shadows or gradients
+ * - Background-free transparent 256x256 SVGs sourced from My Drive/icons
+ * - Dual-mode contrast:
+ *   - Light surfaces (`black-blue`): #111520 primary + #1A85FF Signal Electric Blue
+ *   - Dark surfaces (`white-blue`): #FFFFFF primary + #1A85FF Signal Electric Blue (+ #DCE2EB tape on box-check)
+ * - Adaptive SVGs use `currentColor` + `@media(prefers-color-scheme:dark)`
  */
 
 export type AppIconId =
@@ -13,6 +14,8 @@ export type AppIconId =
   | "ticketwrap"
   | "yardpass"
   | "rework-flow";
+
+export type AppIconVariant = "auto" | "light" | "dark";
 
 export interface AppIconMeta {
   id: AppIconId;
@@ -25,31 +28,31 @@ export const APP_ICON_META: Record<AppIconId, AppIconMeta> = {
     id: "yorkstead-systems",
     name: "Yorkstead Systems",
     description:
-      "Flat geometric clock-hand Y monogram with Signal Electric Blue minute hand and open-center hub.",
+      "Flat geometric clock-hand Y-mark with Signal Electric Blue minute hand and open-center hub.",
   },
   "estate-closeout": {
     id: "estate-closeout",
     name: "Estate Closeout",
     description:
-      "Pitched roofline framing a structured settlement ledger with Signal Electric Blue page fold and Approval Emerald Green checkmark badge.",
+      "Architectural pitched shelter with Signal Electric Blue horizontal datum.",
   },
   ticketwrap: {
     id: "ticketwrap",
     name: "TicketWrap",
     description:
-      "Perforated field work-order ticket with Signal Electric Blue signature strip and Approval Emerald Green sign-off checkmark.",
+      "Industrial blower unit with Signal Electric Blue impeller blades.",
   },
   yardpass: {
     id: "yardpass",
     name: "YardPass",
     description:
-      "Striped industrial security barrier gate over an access pass card with Signal Electric Blue directional pass stripe and Sticky-Note Amber pivot indicator.",
+      "Compact track loader with Signal Electric Blue bucket.",
   },
   "rework-flow": {
     id: "rework-flow",
     name: "ReworkFlow",
     description:
-      "Stacked freight boxes on a shipping pallet with Signal Electric Blue closed-loop routing arrows and Sticky-Note Amber inspection tag.",
+      "Isometric taped parcel box with Signal Electric Blue verification checkmark.",
   },
 };
 
@@ -61,78 +64,99 @@ export const APP_ICON_IDS: readonly AppIconId[] = [
   "rework-flow",
 ];
 
-const ICON_INNER_MARKUP: Record<AppIconId, string> = {
-  "yorkstead-systems": `
-  <line x1="476" y1="492" x2="248" y2="264" stroke="currentColor" stroke-width="92" stroke-linecap="round" />
-  <line x1="512" y1="578" x2="512" y2="796" stroke="currentColor" stroke-width="92" stroke-linecap="round" />
-  <line x1="548" y1="492" x2="776" y2="264" stroke="#0A84FF" stroke-width="92" stroke-linecap="round" />
-  <path fill-rule="evenodd" d="M 512 456 A 72 72 0 1 0 512 600 A 72 72 0 1 0 512 456 Z M 512 510 A 18 18 0 1 1 512 546 A 18 18 0 1 1 512 510 Z" fill="#0A84FF" />
-`.trim(),
+function getPaletteForVariant(variant: AppIconVariant) {
+  if (variant === "light") {
+    return { primary: "#111520", tape: "#111520" };
+  }
+  if (variant === "dark") {
+    return { primary: "#FFFFFF", tape: "#DCE2EB" };
+  }
+  return { primary: "currentColor", tape: "var(--yorkstead-tape, #111520)" };
+}
 
-  "estate-closeout": `
-  <polyline points="172,380 512,172 852,380" fill="none" stroke="currentColor" stroke-width="54" stroke-linecap="square" stroke-linejoin="miter" />
-  <path d="M 588 836 H 272 V 396 H 604 L 716 508 V 604" fill="none" stroke="currentColor" stroke-width="48" stroke-linecap="square" stroke-linejoin="miter" />
-  <polygon points="604,396 604,508 716,508" fill="#0A84FF" />
-  <line x1="350" y1="536" x2="554" y2="536" stroke="currentColor" stroke-width="42" stroke-linecap="square" />
-  <line x1="350" y1="628" x2="586" y2="628" stroke="currentColor" stroke-width="42" stroke-linecap="square" />
-  <line x1="350" y1="720" x2="512" y2="720" stroke="currentColor" stroke-width="42" stroke-linecap="square" />
-  <circle cx="724" cy="738" r="104" fill="#16A34A" />
-  <polyline points="676,740 712,776 776,700" fill="none" stroke="#FFFFFF" stroke-width="42" stroke-linecap="square" stroke-linejoin="miter" />
-`.trim(),
+export function getAppIconInnerMarkup(
+  id: AppIconId,
+  options?: { variant?: AppIconVariant; maskPrefix?: string },
+): string {
+  const variant = options?.variant ?? "auto";
+  const prefix = options?.maskPrefix ?? id;
+  const { primary, tape } = getPaletteForVariant(variant);
 
-  ticketwrap: `
-  <path d="M 594 816 H 204 V 576 A 50 50 0 0 0 204 476 V 196 H 756 V 476 A 50 50 0 0 0 756 576 V 606" fill="none" stroke="currentColor" stroke-width="50" stroke-linecap="square" stroke-linejoin="miter" />
-  <line x1="308" y1="318" x2="650" y2="318" stroke="currentColor" stroke-width="44" stroke-linecap="square" />
-  <line x1="308" y1="412" x2="556" y2="412" stroke="currentColor" stroke-width="44" stroke-linecap="square" />
-  <line x1="286" y1="526" x2="674" y2="526" stroke="currentColor" stroke-width="24" stroke-dasharray="34 38" stroke-linecap="butt" />
-  <rect x="308" y="636" width="260" height="54" fill="#0A84FF" />
-  <circle cx="724" cy="738" r="104" fill="#16A34A" />
-  <polyline points="676,740 712,776 776,700" fill="none" stroke="#FFFFFF" stroke-width="42" stroke-linecap="square" stroke-linejoin="miter" />
-`.trim(),
+  switch (id) {
+    case "yorkstead-systems": {
+      const maskId = `${prefix}-h`;
+      return `<defs><mask id="${maskId}" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><circle cx="128" cy="126" r="4.5" fill="#000"/></mask></defs>
+<g mask="url(#${maskId})" stroke-linecap="round" fill="none" stroke-width="28">
+<path d="M128 126 V222 M42 40 L128 126" stroke="${primary}"/>
+<path d="M128 126 L214 40" stroke="#1A85FF"/>
+<circle cx="128" cy="126" r="22" fill="#1A85FF" stroke="none"/></g>`;
+    }
 
-  yardpass: `
-  <rect x="196" y="422" width="60" height="410" fill="currentColor" />
-  <rect x="320" y="476" width="508" height="344" fill="none" stroke="currentColor" stroke-width="48" stroke-linejoin="miter" />
-  <rect x="392" y="562" width="364" height="60" fill="#0A84FF" />
-  <line x1="392" y1="700" x2="584" y2="700" stroke="currentColor" stroke-width="44" stroke-linecap="square" />
-  <polygon points="306,326 394,304 364,374 276,396" fill="currentColor" />
-  <polygon points="448,292 536,270 506,340 418,362" fill="currentColor" />
-  <polygon points="590,256 678,234 648,304 560,326" fill="currentColor" />
-  <polygon points="732,222 820,200 790,270 702,292" fill="currentColor" />
-  <path fill-rule="evenodd" d="M 226 308 A 56 56 0 1 0 226 420 A 56 56 0 1 0 226 308 Z M 226 346 A 18 18 0 1 1 226 382 A 18 18 0 1 1 226 346 Z" fill="#FDE68A" />
-  <circle cx="226" cy="364" r="56" fill="none" stroke="currentColor" stroke-width="18" />
-`.trim(),
+    case "estate-closeout":
+      return `<g stroke-linecap="round" fill="none">
+<path d="M22 126 H80" stroke="#1A85FF" stroke-width="8"/>
+<path d="M80 126 H200" stroke="#1A85FF" stroke-width="16" stroke-linecap="butt"/>
+<g stroke="${primary}"><path d="M42 126 V216 M30 218 H240 M88 206 H194" stroke-width="8"/>
+<path d="M136 68.5 V216" stroke-width="8"/>
+<path d="M82 82.0 V222 M200 52.5 V222" stroke-width="18" stroke-linecap="butt"/>
+<path d="M56 92 L232 46" stroke-width="18" stroke-linecap="round"/></g></g>`;
 
-  "rework-flow": `
-  <rect x="208" y="736" width="608" height="40" fill="currentColor" />
-  <rect x="224" y="776" width="80" height="50" fill="currentColor" />
-  <rect x="472" y="776" width="80" height="50" fill="currentColor" />
-  <rect x="720" y="776" width="80" height="50" fill="currentColor" />
-  <rect x="284" y="532" width="456" height="190" fill="none" stroke="currentColor" stroke-width="46" stroke-linejoin="miter" />
-  <rect x="360" y="340" width="304" height="180" fill="none" stroke="currentColor" stroke-width="46" stroke-linejoin="miter" />
-  <rect x="524" y="390" width="88" height="60" fill="#FDE68A" stroke="currentColor" stroke-width="16" />
-  <polyline points="206,480 206,210 756,210" fill="none" stroke="#0A84FF" stroke-width="46" stroke-linecap="square" stroke-linejoin="miter" />
-  <polygon points="822,210 730,156 730,264" fill="#0A84FF" />
-  <polyline points="812,330 812,566" fill="none" stroke="#0A84FF" stroke-width="46" stroke-linecap="square" stroke-linejoin="miter" />
-  <polygon points="812,634 758,542 866,542" fill="#0A84FF" />
-`.trim(),
-};
+    case "ticketwrap":
+      return `<g fill="none" stroke="${primary}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+<path d="M200 74 H170 V86.3 A76 76 0 1 1 104 48 H200"/>
+<rect x="200" y="34" width="18" height="54" rx="3"/>
+<path d="M66 186 L56 214 M142 186 L152 214"/>
+<rect x="34" y="214" width="140" height="16" rx="3"/>
+<circle cx="104" cy="124" r="46"/>
+</g><path d="M117.0 124.0 Q137.9 126.4 123.2 160.2" stroke="#1A85FF" stroke-width="6.5" fill="none" stroke-linecap="round"/><path d="M110.5 135.3 Q118.9 154.6 82.3 158.8" stroke="#1A85FF" stroke-width="6.5" fill="none" stroke-linecap="round"/><path d="M97.5 135.3 Q85.0 152.2 63.0 122.6" stroke="#1A85FF" stroke-width="6.5" fill="none" stroke-linecap="round"/><path d="M91.0 124.0 Q70.1 121.6 84.8 87.8" stroke="#1A85FF" stroke-width="6.5" fill="none" stroke-linecap="round"/><path d="M97.5 112.7 Q89.1 93.4 125.7 89.2" stroke="#1A85FF" stroke-width="6.5" fill="none" stroke-linecap="round"/><path d="M110.5 112.7 Q123.0 95.8 145.0 125.4" stroke="#1A85FF" stroke-width="6.5" fill="none" stroke-linecap="round"/><circle cx="104" cy="124" r="10" fill="${primary}"/>`;
 
-export function getAppIconInnerMarkup(id: AppIconId): string {
-  return ICON_INNER_MARKUP[id];
+    case "yardpass":
+      return `<g fill="none" stroke="${primary}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+<rect x="24" y="170" width="150" height="46" rx="23"/>
+<rect x="15" y="161" width="168" height="64" rx="32" stroke-width="5" stroke-dasharray="7 7" stroke-linecap="butt"/>
+<path d="M40 170 V130 H148 L158 170"/>
+<path d="M62 130 V42 H138 V54 H128 L146 130"/>
+<path d="M80 108 V60 H114 L126 108 Z" stroke-width="9"/>
+<path d="M90 130 L102 116 H118 L126 130" stroke-width="9"/>
+<circle cx="60" cy="150" r="7" stroke-width="7"/>
+<path d="M158 152 H184"/>
+</g>
+<g fill="${primary}"><circle cx="54" cy="193" r="13"/><circle cx="99" cy="193" r="13"/><circle cx="144" cy="193" r="13"/></g>
+<path d="M184 146 Q184 138 192 138 H198 L238 208 Q241 216 233 216 H202 C182 216 172 200 178 178 Z" fill="#1A85FF" stroke="#1A85FF" stroke-width="6" stroke-linejoin="round"/>`;
+
+    case "rework-flow": {
+      const maskId = `${prefix}-m`;
+      return `<defs><mask id="${maskId}" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M148 156 L172 180 L216 128" stroke="#000" stroke-width="44" fill="none" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<g mask="url(#${maskId})"><path d="M133.7 48.5 L160.3 61.5 L82.3 99.5 V129.5 L55.7 108.5 L55.7 86.5 Z" fill="${tape}" stroke="${tape}" stroke-width="4" stroke-linejoin="round"/>
+<g fill="none" stroke="${primary}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+<path d="M108 36 L186 74 L186 178 L108 216 L30 178 L30 74 Z"/><path d="M30 74 L108 112 L186 74 M108 112 V216"/></g></g>
+<path d="M148 156 L172 180 L216 128" stroke="#1A85FF" stroke-width="24" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+  }
 }
 
 export function renderAppIconSvg(
   id: AppIconId,
-  options: { color?: string; background?: string } = {},
+  options?: { variant?: AppIconVariant; size?: number; maskable?: boolean },
 ): string {
-  if (options.color || options.background) {
-    const color = options.color ?? "#11161D";
-    const bgRect = options.background
-      ? `<rect x="120" y="120" width="784" height="784" fill="${options.background}" />\n  `
-      : "";
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="120 120 784 784" width="1024" height="1024" fill="none" style="color:${color}">\n  ${bgRect}${ICON_INNER_MARKUP[id]}\n</svg>\n`;
+  const variant = options?.variant ?? "auto";
+  const size = options?.size ?? 256;
+
+  if (options?.maskable) {
+    const inner = getAppIconInnerMarkup(id, { variant: "light", maskPrefix: `${id}-mask` });
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-44 -44 344 344" width="${size}" height="${size}">
+<rect x="-44" y="-44" width="344" height="344" fill="#F7F6F0"/>
+${inner}
+</svg>`;
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="120 120 784 784" width="1024" height="1024" fill="none">\n  <style>:root{color:#11161D}@media(prefers-color-scheme:dark){:root{color:#F7F6F0}}</style>\n  ${ICON_INNER_MARKUP[id]}\n</svg>\n`;
+  const styleBlock =
+    variant === "auto"
+      ? `<style>:root{color:#111520;--yorkstead-tape:#111520}@media(prefers-color-scheme:dark){:root{color:#FFFFFF;--yorkstead-tape:#DCE2EB}}</style>\n`
+      : "";
+
+  const inner = getAppIconInnerMarkup(id, { variant });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="${size}" height="${size}">
+${styleBlock}${inner}
+</svg>`;
 }
