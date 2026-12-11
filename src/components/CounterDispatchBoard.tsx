@@ -108,10 +108,10 @@ export function CounterDispatchBoard({
   return (
     <div className="space-y-6">
       {/* Yard Header Banner */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+      <div className="rounded-xl border border-border bg-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[10px] uppercase font-bold tracking-wider text-amber-600 dark:text-amber-400">
+            <span className="font-mono text-[10px] uppercase font-bold tracking-wider text-primary-text">
               Active Yard Workspace
             </span>
             <span className="text-slate-300 dark:text-slate-700">·</span>
@@ -139,13 +139,13 @@ export function CounterDispatchBoard({
             onClick={onOpenSettings}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
-            <Settings className="size-3.5 text-amber-500" />
+            <Settings className="size-3.5 text-primary-text" />
             Yard Rules & Rates
           </button>
           <button
             type="button"
             onClick={onNewDropOff}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors shadow-sm"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-foreground text-background text-xs font-bold hover:opacity-90 transition-colors shadow-sm"
           >
             <Plus className="size-4" />
             Check In Machine
@@ -155,15 +155,15 @@ export function CounterDispatchBoard({
 
       {/* Operational Metrics Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
-          <div className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
             At Gate For Drop-Off
           </div>
           <div className="mt-1 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-mono font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+            <span className="text-2xl sm:text-3xl font-mono font-bold text-primary-text tabular-nums">
               {atGateCount}
             </span>
-            <span className="text-xs text-slate-400">Needs walkaround</span>
+            <span className="text-xs text-muted-foreground">Needs walkaround</span>
           </div>
         </div>
 
@@ -214,7 +214,7 @@ export function CounterDispatchBoard({
             placeholder="Search by contractor, machine model, unit #, or VIN..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border bg-card text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
 
@@ -236,7 +236,7 @@ export function CounterDispatchBoard({
             onClick={() => setStatusFilter('at_gate')}
             className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
               statusFilter === 'at_gate'
-                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 font-bold shadow-sm'
+                ? 'bg-card text-primary-text font-bold shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
             }`}
           >
@@ -269,7 +269,7 @@ export function CounterDispatchBoard({
             onClick={() => setStatusFilter('needs_erp')}
             className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
               statusFilter === 'needs_erp'
-                ? 'bg-amber-500 text-slate-950 font-bold shadow-sm'
+                ? 'bg-warning border border-warning-border text-warning-foreground font-bold shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
             }`}
           >
@@ -294,18 +294,18 @@ export function CounterDispatchBoard({
             return (
               <div
                 key={contract.id}
-                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-sm hover:border-foreground/25 transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4"
               >
                 {/* Left: Machine & Contractor */}
                 <div className="flex items-start gap-4">
                   <img
                     src={equipment.previewImage}
                     alt={equipment.name}
-                    className="size-16 sm:size-20 rounded-2xl object-cover border border-slate-200 dark:border-slate-800 shrink-0"
+                    className="size-16 sm:size-20 rounded-xl object-cover border border-border shrink-0"
                   />
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                      <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
+                      <span className="font-mono font-bold text-primary-text">
                         {equipment.unitNumber}
                       </span>
                       <span className="text-slate-300 dark:text-slate-700">·</span>
@@ -346,21 +346,21 @@ export function CounterDispatchBoard({
                   <div className="text-left sm:text-right">
                     {contract.status === 'at_gate_pending' && !checkIn && (
                       <div>
-                        <span className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5 sm:justify-end">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-warning border border-warning-border text-warning-foreground text-xs font-semibold sm:justify-end">
                           <AlertCircle className="size-3.5" />
                           At Gate · Needs Walkaround
                         </span>
-                        <span className="text-[11px] text-slate-400 block font-mono">Arrived 14m ago</span>
+                        <span className="text-[11px] text-muted-foreground block font-mono mt-1">Arrived 14m ago</span>
                       </div>
                     )}
 
                     {contract.status === 'at_gate_pending' && checkIn && checkIn.status === 'pending_signature' && (
                       <div>
-                        <span className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5 sm:justify-end">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-warning border border-warning-border text-warning-foreground text-xs font-semibold sm:justify-end">
                           <Smartphone className="size-3.5" />
                           Link Dispatched · Awaiting Sign-Off
                         </span>
-                        <span className="text-[11px] text-slate-400 block font-mono">
+                        <span className="text-[11px] text-muted-foreground block font-mono mt-1">
                           Settlement: ${(checkIn.calculatedFuelCost + checkIn.calculatedHourCost).toFixed(2)}
                         </span>
                       </div>
@@ -395,7 +395,7 @@ export function CounterDispatchBoard({
                       <button
                         type="button"
                         onClick={() => onStartWalkaround(contract.id)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-md shadow-amber-500/20 transition-all"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold shadow-sm transition-all"
                       >
                         Start Gate Walkaround
                         <ChevronRight className="size-3.5" />
@@ -407,9 +407,9 @@ export function CounterDispatchBoard({
                         <button
                           type="button"
                           onClick={() => onOpenCustomerView(contract.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-xs font-semibold hover:bg-amber-100 transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-primary/30 bg-primary-soft text-primary-text text-xs font-semibold hover:bg-primary/15 transition-colors"
                         >
-                          <Smartphone className="size-3.5 text-amber-600" />
+                          <Smartphone className="size-3.5 text-primary-text" />
                           Customer Sign Screen
                         </button>
                         <button
@@ -441,7 +441,7 @@ export function CounterDispatchBoard({
                               setReconcilingCheckInId(checkIn.id);
                               setErpRefInput(`INV-${contract.contractNumber.slice(-5)}`);
                             }}
-                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 text-xs font-bold hover:bg-amber-500/20 transition-colors"
+                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-warning border border-warning-border text-warning-foreground text-xs font-bold hover:opacity-90 transition-colors"
                           >
                             <Check className="size-3.5" />
                             Post to Point of Rental / QB

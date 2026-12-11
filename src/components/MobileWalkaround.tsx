@@ -291,7 +291,7 @@ export function MobileWalkaround({
             <span>·</span>
             <span>Contract {contract.contractNumber}</span>
             <span>·</span>
-            <span className="text-amber-600 dark:text-amber-400 font-semibold">{equipment.unitNumber}</span>
+            <span className="text-primary-text font-semibold">{equipment.unitNumber}</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             {equipment.name}
@@ -305,9 +305,9 @@ export function MobileWalkaround({
           <button
             type="button"
             onClick={handleApplyRealisticMockYardData}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-xs font-medium hover:bg-amber-100 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/30 bg-primary-soft text-primary-text text-xs font-medium hover:bg-primary/15 transition-colors"
           >
-            <Sparkles className="size-3.5 text-amber-600 dark:text-amber-400" />
+            <Sparkles className="size-3.5 text-primary-text" />
             Auto-Fill Realistic Yard Return
           </button>
           <button
@@ -338,7 +338,7 @@ export function MobileWalkaround({
               onClick={() => setCurrentStep(item.step as 1 | 2 | 3 | 4)}
               className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all ${
                 isActive
-                  ? 'border-amber-500 bg-amber-500/10 text-amber-900 dark:text-amber-200 font-semibold shadow-sm'
+                  ? 'border-primary bg-primary-soft text-primary-text font-semibold shadow-sm'
                   : isDone
                   ? 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300'
                   : 'border-slate-200 dark:border-slate-800 text-slate-400 opacity-60'
@@ -347,7 +347,7 @@ export function MobileWalkaround({
               <div
                 className={`size-6 rounded-full flex items-center justify-center text-xs font-mono shrink-0 ${
                   isActive
-                    ? 'bg-amber-500 text-slate-950 font-bold'
+                    ? 'bg-primary text-primary-foreground font-bold'
                     : isDone
                     ? 'bg-emerald-600 text-white'
                     : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
@@ -392,8 +392,8 @@ export function MobileWalkaround({
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-300 dark:border-amber-700">
-                  <label htmlFor="return-meter-input" className="block text-[11px] font-medium text-amber-800 dark:text-amber-300 uppercase tracking-wider">
+                <div className="p-4 rounded-xl bg-primary-soft border border-primary/30">
+                  <label htmlFor="return-meter-input" className="block text-[11px] font-medium text-primary-text uppercase tracking-wider">
                     Current Return Meter Reading
                   </label>
                   <div className="mt-1 flex items-center gap-2">
@@ -404,11 +404,11 @@ export function MobileWalkaround({
                       min={contract.outgoingMeterHours}
                       value={returnMeter}
                       onChange={(e) => setReturnMeter(parseFloat(e.target.value) || contract.outgoingMeterHours)}
-                      className="w-full text-2xl font-mono font-bold px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full text-2xl font-mono font-bold px-3 py-1.5 rounded-lg border border-primary/40 bg-card text-foreground tabular-nums focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                     <span className="text-sm font-mono text-slate-600 dark:text-slate-400">hrs</span>
                   </div>
-                  <div className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+                  <div className="mt-2 text-xs text-primary-text">
                     Total Hours Used: <strong className="font-mono">{hoursUsed.toFixed(1)} hrs</strong>
                   </div>
                 </div>
@@ -416,9 +416,9 @@ export function MobileWalkaround({
 
               {/* Status Alert for Overage */}
               {hourOverage > 0 ? (
-                <div className="p-4 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800 flex items-start gap-3">
-                  <AlertTriangle className="size-5 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" />
-                  <div className="text-xs text-orange-800 dark:text-orange-300 space-y-1">
+                <div className="p-4 rounded-xl bg-warning border border-warning-border flex items-start gap-3">
+                  <AlertTriangle className="size-5 text-warning-foreground shrink-0 mt-0.5" />
+                  <div className="text-xs text-warning-foreground space-y-1">
                     <p className="font-semibold">Contract Hours Exceeded (+{hourOverage} Overtime Hours)</p>
                     <p>
                       The machine was operated for {hoursUsed.toFixed(1)} hours against {contract.maxContractHours} hours permitted on this rental agreement. An overtime charge of ${hourOverageCost.toFixed(2)} (${equipment.hourRateOvertime}/hr) will be itemized on the return settlement.
@@ -437,7 +437,7 @@ export function MobileWalkaround({
                 <button
                   type="button"
                   onClick={() => setCurrentStep(2)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-foreground text-background text-xs font-semibold hover:opacity-90 transition-colors"
                 >
                   Continue to Fuel Gauge
                   <ArrowRight className="size-4" />
@@ -473,7 +473,7 @@ export function MobileWalkaround({
                         onClick={() => setFuelPercent(item.percent)}
                         className={`py-3 px-2 rounded-xl border text-center transition-all ${
                           isSelected
-                            ? 'border-amber-500 bg-amber-500 text-slate-950 font-bold shadow-md'
+                            ? 'border-primary bg-primary text-primary-foreground font-bold shadow-md'
                             : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                         }`}
                       >
@@ -499,7 +499,7 @@ export function MobileWalkaround({
                       fuelPercent >= 75
                         ? 'bg-emerald-500'
                         : fuelPercent >= 37.5
-                        ? 'bg-amber-500'
+                        ? 'bg-primary'
                         : 'bg-red-500'
                     }`}
                     style={{ width: `${fuelPercent}%` }}
@@ -509,20 +509,20 @@ export function MobileWalkaround({
 
               {/* Fuel Deficit Summary Box */}
               {fuelDeficitGallons > 0 ? (
-                <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-300 dark:border-amber-700 space-y-2">
+                <div className="p-4 rounded-xl bg-warning border border-warning-border space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-amber-900 dark:text-amber-200">
+                    <span className="text-xs font-semibold text-warning-foreground">
                       Calculated Yard Refill Requirement:
                     </span>
-                    <span className="text-lg font-mono font-bold text-amber-900 dark:text-amber-100">
+                    <span className="text-lg font-mono font-bold text-warning-foreground">
                       ${fuelCost.toFixed(2)}
                     </span>
                   </div>
-                  <div className="text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between pt-1 border-t border-amber-200/60 dark:border-amber-800/60">
+                  <div className="text-xs text-warning-foreground/90 flex items-center justify-between pt-1 border-t border-warning-border/40">
                     <span>Deficit Gallons to Full:</span>
                     <span className="font-mono font-semibold">{fuelDeficitGallons} gallons</span>
                   </div>
-                  <div className="text-[11px] text-amber-700 dark:text-amber-400">
+                  <div className="text-[11px] text-warning-foreground/85">
                     Billed per contract section 4B: Equipment returned under 100% is refilled by yard staff at ${equipment.fuelPricePerGallon.toFixed(2)}/gal.
                   </div>
                 </div>
@@ -546,7 +546,7 @@ export function MobileWalkaround({
                 <button
                   type="button"
                   onClick={() => setCurrentStep(3)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-foreground text-background text-xs font-semibold hover:opacity-90 transition-colors"
                 >
                   Continue to 4-Point Photos
                   <ArrowRight className="size-4" />
@@ -584,7 +584,7 @@ export function MobileWalkaround({
                       onClick={() => setActivePhotoIndex(index)}
                       className={`p-2.5 rounded-xl border text-left transition-all ${
                         isActive
-                          ? 'border-amber-500 bg-amber-500/10 text-amber-900 dark:text-amber-200 font-semibold'
+                          ? 'border-primary bg-primary-soft text-primary-text font-semibold'
                           : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
                       }`}
                     >
@@ -632,15 +632,15 @@ export function MobileWalkaround({
                             pin.severity === 'safety_critical'
                               ? 'bg-red-600'
                               : pin.severity === 'repair_needed'
-                              ? 'bg-orange-600'
-                              : 'bg-amber-500 text-slate-950'
+                              ? 'bg-warning text-warning-foreground border border-warning-border'
+                              : 'bg-primary text-primary-foreground'
                           }`}
                         >
                           !
                         </div>
                         {/* Pin Hover Detail Card */}
                         <div className="absolute left-1/2 bottom-full -translate-x-1/2 mb-2 w-48 p-2 rounded-xl bg-slate-900/95 text-white text-[11px] shadow-2xl pointer-events-none opacity-0 group-hover/pin:opacity-100 transition-opacity z-30">
-                          <p className="font-semibold text-amber-300">{pin.title}</p>
+                          <p className="font-semibold text-primary-text">{pin.title}</p>
                           {pin.estimatedCost > 0 && (
                             <p className="text-[10px] text-slate-300 font-mono">Est: ${pin.estimatedCost}</p>
                           )}
@@ -663,7 +663,7 @@ export function MobileWalkaround({
                         <span>R2 Stored</span>
                       </span>
                     )}
-                    <div className="px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-sm text-[10px] text-amber-300 flex items-center gap-1.5 shadow">
+                    <div className="px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-sm text-[10px] text-slate-100 flex items-center gap-1.5 shadow">
                       <PenTool className="size-3" />
                       <span>Tap photo to pin damage</span>
                     </div>
@@ -675,7 +675,7 @@ export function MobileWalkaround({
                   <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/90 dark:bg-slate-900/90 hover:bg-white text-slate-900 dark:text-slate-100 text-xs font-medium shadow-md transition-all">
                     {uploadingIndex === activePhotoIndex ? (
                       <>
-                        <Loader2 className="size-3.5 animate-spin text-amber-500" />
+                        <Loader2 className="size-3.5 animate-spin text-primary-text" />
                         <span>Uploading to R2…</span>
                       </>
                     ) : (
@@ -714,8 +714,8 @@ export function MobileWalkaround({
                               item.severity === 'safety_critical'
                                 ? 'bg-red-600'
                                 : item.severity === 'repair_needed'
-                                ? 'bg-orange-600'
-                                : 'bg-amber-500'
+                                ? 'bg-warning-border'
+                                : 'bg-primary'
                             }`}
                           >
                             <AlertTriangle className="size-3" />
@@ -753,7 +753,7 @@ export function MobileWalkaround({
                   value={techNotes}
                   onChange={(e) => setTechNotes(e.target.value)}
                   placeholder="e.g. Returned with both keys, clean cab floor, grease points standard."
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
 
@@ -770,7 +770,7 @@ export function MobileWalkaround({
                 <button
                   type="button"
                   onClick={() => setCurrentStep(4)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-foreground text-background text-xs font-semibold hover:opacity-90 transition-colors"
                 >
                   Proceed to Client Sign-Off
                   <ArrowRight className="size-4" />
@@ -798,12 +798,12 @@ export function MobileWalkaround({
                   onClick={() => setApprovalChoice('link')}
                   className={`p-4 rounded-xl border text-left transition-all ${
                     approvalChoice === 'link'
-                      ? 'border-amber-500 bg-amber-500/10 text-amber-900 dark:text-amber-100 font-semibold ring-2 ring-amber-500/30'
+                      ? 'border-primary bg-primary-soft text-primary-text font-semibold ring-2 ring-primary/25'
                       : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300'
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="p-2 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-400">
+                    <span className="p-2 rounded-lg bg-primary/15 text-primary-text">
                       <Smartphone className="size-5" />
                     </span>
                     <div>
@@ -818,7 +818,7 @@ export function MobileWalkaround({
                   onClick={() => setApprovalChoice('glass')}
                   className={`p-4 rounded-xl border text-left transition-all ${
                     approvalChoice === 'glass'
-                      ? 'border-amber-500 bg-amber-500/10 text-amber-900 dark:text-amber-100 font-semibold ring-2 ring-amber-500/30'
+                      ? 'border-primary bg-primary-soft text-primary-text font-semibold ring-2 ring-primary/25'
                       : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300'
                   }`}
                 >
@@ -894,7 +894,7 @@ export function MobileWalkaround({
                 <button
                   type="button"
                   onClick={handleFinalSubmit}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-lg shadow-amber-500/20 transition-all"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold shadow-sm transition-all"
                 >
                   <CheckCircle2 className="size-4" />
                   {approvalChoice === 'link' ? 'Dispatch Sign-Off Link to Customer' : 'Confirm On-Glass Sign-Off & Close'}
@@ -915,7 +915,7 @@ export function MobileWalkaround({
                 className="size-14 rounded-xl object-cover border border-slate-200 dark:border-slate-800 shrink-0"
               />
               <div>
-                <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400 font-bold uppercase">
+                <span className="text-[10px] font-mono text-primary-text font-bold uppercase">
                   {equipment.unitNumber}
                 </span>
                 <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-tight">
@@ -952,7 +952,7 @@ export function MobileWalkaround({
               {/* Fuel line */}
               <div className="flex items-center justify-between text-slate-700 dark:text-slate-300">
                 <span className="flex items-center gap-1.5">
-                  <Fuel className="size-3.5 text-amber-500" />
+                  <Fuel className="size-3.5 text-primary-text" />
                   Fuel Refill ({fuelDeficitGallons} Gal @ ${equipment.fuelPricePerGallon.toFixed(2)})
                 </span>
                 <span className="font-mono font-semibold">${fuelCost.toFixed(2)}</span>
@@ -979,7 +979,7 @@ export function MobileWalkaround({
               {/* Total Due */}
               <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-sm font-bold text-slate-900 dark:text-slate-100">
                 <span>Total Closeout Surcharge:</span>
-                <span className="text-base font-mono text-amber-600 dark:text-amber-400">
+                <span className="text-base font-mono text-primary-text">
                   ${totalSettlementFees.toFixed(2)}
                 </span>
               </div>

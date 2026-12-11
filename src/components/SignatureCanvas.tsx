@@ -182,7 +182,7 @@ export function SignatureCanvas({
             onClick={handleApplyPresetSignature}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 font-medium transition-colors"
           >
-            <Check className="size-3.5 text-amber-600 dark:text-amber-400" />
+            <Check className="size-3.5 text-primary-text" />
             Fill Fast Demo Sign-Off
           </button>
         )}

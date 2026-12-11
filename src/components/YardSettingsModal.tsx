@@ -48,7 +48,7 @@ export function YardSettingsModal({
       <div className="w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
           <div className="flex items-center gap-3">
-            <span className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <span className="p-2.5 rounded-xl bg-primary-soft text-primary-text">
               <Settings className="size-5" />
             </span>
             <div>
@@ -73,7 +73,7 @@ export function YardSettingsModal({
           {/* Section 1: Yard Business Branding */}
           <div className="space-y-3">
             <h4 className="font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-              <Building className="size-3.5 text-amber-500" />
+              <Building className="size-3.5 text-primary-text" />
               1. Yard Identity & Receipt Branding
             </h4>
 
@@ -137,7 +137,7 @@ export function YardSettingsModal({
           {/* Section 2: Rate Rules */}
           <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
             <h4 className="font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-              <Fuel className="size-3.5 text-amber-500" />
+              <Fuel className="size-3.5 text-primary-text" />
               2. Surcharge & Fuel Rate Rules
             </h4>
 
@@ -230,7 +230,7 @@ export function YardSettingsModal({
           {/* Section 4: PIN Security & Pilot Mode Gate */}
           <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
             <h4 className="font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-              <Lock className="size-3.5 text-amber-500" />
+              <Lock className="size-3.5 text-primary-text" />
               4. Yard Access PINs & Pilot Gate
             </h4>
 
@@ -273,13 +273,13 @@ export function YardSettingsModal({
             </div>
 
             {/* Pilot Mode Switch */}
-            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-300 dark:border-amber-800/70 flex items-start justify-between gap-3">
+            <div className="p-4 rounded-2xl bg-warning border border-warning-border flex items-start justify-between gap-3">
               <div className="space-y-0.5">
-                <div className="font-bold text-amber-900 dark:text-amber-200 text-xs flex items-center gap-1.5">
+                <div className="font-bold text-warning-foreground text-xs flex items-center gap-1.5">
                   <ShieldAlert className="size-4" />
                   Pilot Production Mode
                 </div>
-                <p className="text-[11px] text-amber-800 dark:text-amber-300/90 leading-relaxed">
+                <p className="text-[11px] text-warning-foreground/90 leading-relaxed">
                   When enabled, all public demo buttons, role-switchers, and test auto-fillers are hidden. Yard techs must authenticate via their PIN, and customer links open strictly into the locked sign-off view.
                 </p>
               </div>
@@ -292,7 +292,7 @@ export function YardSettingsModal({
                   onChange={(e) => setProfile({ ...profile, pilotModeEnabled: e.target.checked })}
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500" />
+                <div className="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary" />
               </label>
             </div>
             {isDemoMode && (
@@ -312,7 +312,7 @@ export function YardSettingsModal({
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-bold hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors shadow-md"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-foreground text-background font-bold hover:opacity-90 transition-colors shadow-md"
             >
               {savedSuccess ? <Check className="size-4" /> : null}
               {savedSuccess ? 'Rules Updated!' : 'Save Yard Configuration'}

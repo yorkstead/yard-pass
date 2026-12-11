@@ -23,7 +23,10 @@ const geistMono = Geist_Mono({
 const branding = getPublicBranding();
 
 export const viewport: Viewport = {
-  themeColor: '#11161D',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F7F6F0' },
+    { media: '(prefers-color-scheme: dark)', color: '#11161D' },
+  ],
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,

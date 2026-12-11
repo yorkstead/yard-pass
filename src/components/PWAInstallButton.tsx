@@ -72,7 +72,7 @@ export function PWAInstallButton() {
 
               <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300">
                 <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
-                  <span className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 shrink-0">
+                  <span className="p-1.5 rounded-lg bg-primary-soft text-primary-text shrink-0">
                     <Share2 className="size-3.5" />
                   </span>
                   <div>
@@ -82,7 +82,7 @@ export function PWAInstallButton() {
                 </div>
 
                 <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
-                  <span className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 shrink-0">
+                  <span className="p-1.5 rounded-lg bg-primary-soft text-primary-text shrink-0">
                     <PlusSquare className="size-3.5" />
                   </span>
                   <div>
@@ -97,7 +97,7 @@ export function PWAInstallButton() {
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-bold text-xs shadow-sm hover:opacity-90"
+                className="w-full py-2.5 rounded-xl bg-foreground text-background font-bold text-xs shadow-sm hover:opacity-90"
               >
                 Got it
               </button>
