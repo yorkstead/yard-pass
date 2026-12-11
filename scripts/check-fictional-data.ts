@@ -75,5 +75,5 @@ async function main() {
   console.log(`Fictional data check passed (${files.length} files scanned).`);
 }
 
-if (import.meta.main) void main();
+if ((import.meta as ImportMeta & { main?: boolean }).main) void main();
 
