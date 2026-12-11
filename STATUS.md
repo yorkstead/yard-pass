@@ -11,14 +11,14 @@
 - [x] Step 8: Add unit/route tests, clean `next.config.ts`, run `bun run verify`, and commit locally
 
 ## Queued Follow-Up: Spec 002 (Client Deliverable)
-- [ ] ADR for per-user authentication (Neon Auth / Better Auth) and replace PIN-only auth
+- [ ] Auth architecture: hand-rolled `scrypt` passwords + opaque DB sessions / signed HTTP-only cookies (decided 2026-12-11, replacing PIN-only auth; port from `feat/001b-real-product-foundation` Slices B–E into Spec 002)
 - [ ] `memberships` table & centralized `src/db/scoped.ts` tenant isolation layer
 - [ ] Integer-cent money columns (`*_cents bigint`) and pure `lib/settlement.ts` calculation module
 - [ ] Append-only `audit_events` table, `timestamptz` timestamps, and `GET /api/checkins/:id/verify`
 - [ ] Ordered Drizzle migrations (`drizzle/`), `db:migrate:check`, and `docs/delivery/` handoff pack
 
 ## Next Step
-Start Spec 002: write the authentication ADR (`docs/adr/`) for per-user accounts (Neon Auth vs. Better Auth) and replace PIN-only auth.
+Verify live demo on `yard-pass.yorkstead.com` (R2, `APP_MODE=public-demo`, light/dark/print T019 check), then start Spec 002 (porting Slices B–E from `feat/001b-real-product-foundation` onto `main` using hand-rolled `scrypt` + opaque DB sessions).
 
 ## Handoff Notes
 - Never commit `.claude/`, `.codex/`, or `.env.local`.

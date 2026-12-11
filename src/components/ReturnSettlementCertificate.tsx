@@ -202,7 +202,7 @@ export function ReturnSettlementCertificate({
               Timestamped Walkaround Photographic Proof
             </span>
             <span className="text-[10px] font-mono text-slate-500">
-              GPS Verified · Non-alterable audit images
+              Timestamped return inspection photos
             </span>
           </div>
 

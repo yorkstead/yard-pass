@@ -846,16 +846,8 @@ export function MobileWalkaround({
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 leading-relaxed">
-                    Once submitted, a private access link is generated. The contractor simply opens it in their mobile browser, reviews the fuel/hour deltas and photos, and approves with 1 tap.
+                    In the client deliverable (Spec 002), submitting generates a unique customer sign-off link. In this demo, switch to the Customer Portal view after submitting to preview the sign-off screen.
                   </p>
-                  <div className="flex items-center gap-2 pt-2">
-                    <input
-                      type="text"
-                      readOnly
-                      value={`https://yardpass.systems/sign/${contract.contractNumber.toLowerCase()}?tok=demo849`}
-                      className="w-full text-xs font-mono px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
-                    />
-                  </div>
                 </div>
               )}
 

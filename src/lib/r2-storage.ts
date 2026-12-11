@@ -58,7 +58,7 @@ export async function uploadPhotoToR2({
       Key: key,
       Body: buffer,
       ContentType: contentType,
-      CacheControl: 'public, max-age=31536000, immutable',
+      CacheControl: 'private, max-age=3600',
     })
   );
 

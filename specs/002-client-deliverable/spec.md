@@ -57,7 +57,8 @@ Payment processing, tax calculation or advice, live ERP/QuickBooks write-backs, 
 3. Security review pass by the `reviewer` agent: no plaintext secrets, no cross-tenant read, no public photo URL.
 4. Brandon approves each gate: ADR for auth, first client deployment, any production migration.
 
-## Open questions for Brandon
-- Auth provider choice (Neon Auth vs Better Auth). Recommendation: Neon Auth if it handles per-yard organizations cleanly, since Neon is already the database.
-- Single yard per client in v1 (recommended) or multi-location from day one?
-- Who owns hosting accounts during the guaranteed hosting period: Yorkstead's accounts with the client invited, or client-owned from day one?
+## Decisions (locked 2026-12-11)
+- **Auth provider:** Hand-rolled `scrypt` passwords + opaque DB sessions / signed HTTP-only cookies (standard across Yorkstead products; port Slices B–E logic from `feat/001b-real-product-foundation` onto `main`, then archive `001b`).
+- **Yard scope:** Single yard per client in v1.
+- **Hosting ownership:** Yorkstead-owned hosting during the 12-month guaranteed period, with export & self-host handover option.
+- **Domain rules:** Keep yard domain rules provisional until a real rental-yard pilot confirms them.
