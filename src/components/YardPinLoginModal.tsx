@@ -94,7 +94,7 @@ export function YardPinLoginModal({
       <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-5">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <span className="p-2 rounded-xl bg-primary-soft text-primary-text">
               <KeyRound className="size-4" />
             </span>
             <div>
@@ -137,7 +137,7 @@ export function YardPinLoginModal({
                   key={idx}
                   className={`size-10 rounded-xl border-2 flex items-center justify-center font-mono text-lg font-bold transition-all ${
                     pin.length > idx
-                      ? 'border-amber-500 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                      ? 'border-primary bg-primary-soft text-primary-text'
                       : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-transparent'
                   }`}
                 >
@@ -176,7 +176,7 @@ export function YardPinLoginModal({
           <button
             type="submit"
             disabled={pin.length < 4 || isVerifying}
-            className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-md transition-all disabled:opacity-40"
+            className="w-full py-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-md transition-all disabled:opacity-40"
           >
             {isVerifying ? 'Verifying PIN…' : `Authenticate & Open ${activeBranding.appName}`}
           </button>

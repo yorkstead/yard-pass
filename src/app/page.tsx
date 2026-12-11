@@ -869,7 +869,7 @@ export default function Page() {
               />
             ) : (
               <div className="mx-auto max-w-xl px-4 py-16 text-center space-y-4">
-                <div className="size-12 rounded-full bg-amber-500/10 text-amber-600 flex items-center justify-center mx-auto">
+                <div className="size-12 rounded-full bg-primary-soft text-primary-text flex items-center justify-center mx-auto">
                   <Smartphone className="size-6" />
                 </div>
                 <h2 className="text-lg font-bold">No Walkaround Record Dispatched Yet</h2>
@@ -879,7 +879,7 @@ export default function Page() {
                 <button
                   type="button"
                   onClick={() => setCurrentView('walkaround')}
-                  className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-bold text-xs"
+                  className="px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs"
                 >
                   Start Walkaround for {activeEquipment?.name || 'Selected Unit'}
                 </button>
@@ -977,7 +977,7 @@ export default function Page() {
                 type="button"
                 disabled={isResettingDemo}
                 onClick={handleResetDemo}
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold disabled:opacity-50"
               >
                 {isResettingDemo ? 'Resetting…' : 'Confirm Reset'}
               </button>

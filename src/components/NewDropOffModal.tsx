@@ -51,7 +51,7 @@ export function NewDropOffModal({ equipmentList, onAddContract, onClose }: NewDr
       <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-5">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
           <div className="flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <span className="p-2 rounded-xl bg-primary-soft text-primary-text">
               <Truck className="size-5" />
             </span>
             <div>
@@ -76,7 +76,7 @@ export function NewDropOffModal({ equipmentList, onAddContract, onClose }: NewDr
             <select
               value={selectedEquipmentId}
               onChange={(e) => setSelectedEquipmentId(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
             >
               {equipmentList.map((eq) => (
                 <option key={eq.id} value={eq.id}>
@@ -179,7 +179,7 @@ export function NewDropOffModal({ equipmentList, onAddContract, onClose }: NewDr
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-bold text-xs hover:bg-slate-800 dark:hover:bg-amber-400 transition-colors"
+              className="px-5 py-2 rounded-xl bg-foreground text-background font-bold text-xs hover:opacity-90 transition-colors"
             >
               Queue Machine at Gate
             </button>

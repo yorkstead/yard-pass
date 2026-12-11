@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { getPublicBranding, type PublicBranding } from '@/config/branding';
 import { ReturnCheckIn, RentalContract, EquipmentAsset, YardProfile } from '@/lib/types';
 import { SignatureCanvas } from './SignatureCanvas';
+import { YardPassIcon } from '@/components/yorkstead-icons';
 import {
   CheckCircle2,
   ShieldCheck,
@@ -85,13 +86,13 @@ export function CustomerApprovalPortal({
       {onBackToYardCounter && (
         <div className="mb-6 flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs">
           <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
-            <Lock className="size-3.5 text-amber-600" />
+            <Lock className="size-3.5 text-primary-text" />
             <span>Customer Zero-Login Verification Preview (contractor phone view)</span>
           </div>
           <button
             type="button"
             onClick={onBackToYardCounter}
-            className="font-medium text-amber-700 dark:text-amber-400 hover:underline"
+            className="font-medium text-primary-text hover:underline"
           >
             ← Back to Yard Queue
           </button>
@@ -101,21 +102,19 @@ export function CustomerApprovalPortal({
       {/* Main Container */}
       <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl overflow-hidden">
         {/* Header Branding */}
-        <div className="bg-slate-950 p-6 sm:p-8 text-white relative">
+        <div className="bg-surface border-b border-border p-6 sm:p-8 text-foreground relative">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="size-10 rounded-xl bg-amber-500 text-slate-950 font-bold flex items-center justify-center font-mono text-lg">
-                {activeBranding.appInitials}
-              </div>
+              <YardPassIcon size={38} className="shrink-0" />
               <div>
-                <span className="text-[10px] font-mono tracking-wider uppercase text-amber-400 font-semibold block">
+                <span className="text-[10px] font-mono tracking-wider uppercase text-primary-text font-semibold block">
                   {activeBranding.appName} · Return Verification
                 </span>
                 <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
                   {yardProfile?.name || activeBranding.clientName}
                 </h1>
                 {yardProfile?.address && (
-                  <p className="text-[11px] text-slate-400 mt-0.5">{yardProfile.address} · {yardProfile.phone}</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">{yardProfile.address} · {yardProfile.phone}</p>
                 )}
               </div>
             </div>
@@ -153,7 +152,7 @@ export function CustomerApprovalPortal({
               className="size-16 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
             />
             <div>
-              <span className="text-[11px] font-mono text-amber-600 dark:text-amber-400 font-bold uppercase">
+              <span className="text-[11px] font-mono text-primary-text font-bold uppercase">
                 Unit {equipment.unitNumber} · VIN: {equipment.serialNumber}
               </span>
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -171,8 +170,8 @@ export function CustomerApprovalPortal({
               <span>Return Verified & Signed</span>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 text-xs font-semibold">
-              <Clock className="size-4 text-amber-600" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-warning border border-warning-border text-warning-foreground text-xs font-semibold">
+              <Clock className="size-4 text-warning-foreground" />
               <span>Sign-Off Required</span>
             </div>
           )}
@@ -211,7 +210,7 @@ export function CustomerApprovalPortal({
                   </div>
                 </div>
                 {checkIn.calculatedHourOverage > 0 && (
-                  <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
+                  <p className="text-[11px] text-primary-text font-medium">
                     +{checkIn.calculatedHourOverage.toFixed(1)} hrs over contracted allowance (@ ${equipment.hourRateOvertime}/hr).
                   </p>
                 )}
@@ -221,7 +220,7 @@ export function CustomerApprovalPortal({
               <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 space-y-2">
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span className="flex items-center gap-1.5 font-medium">
-                    <Fuel className="size-4 text-amber-500" />
+                    <Fuel className="size-4 text-primary-text" />
                     Diesel Fuel Level
                   </span>
                   <span className="font-mono">Pump Rate: ${equipment.fuelPricePerGallon.toFixed(2)}/gal</span>
@@ -241,7 +240,7 @@ export function CustomerApprovalPortal({
                   </div>
                 </div>
                 {checkIn.calculatedFuelDeficitGallons > 0 && (
-                  <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
+                  <p className="text-[11px] text-primary-text font-medium">
                     {checkIn.calculatedFuelDeficitGallons.toFixed(2)} gal refill required to return tank to 100%.
                   </p>
                 )}
@@ -284,7 +283,7 @@ export function CustomerApprovalPortal({
           {checkIn.damageAnnotations.length > 0 && (
             <div className="space-y-3">
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <AlertTriangle className="size-4 text-orange-500" />
+                <AlertTriangle className="size-4 text-warning-foreground" />
                 <span>3. Documented Discrepancies</span>
               </h3>
 
@@ -292,14 +291,14 @@ export function CustomerApprovalPortal({
                 {checkIn.damageAnnotations.map((item) => (
                   <div
                     key={item.id}
-                    className="p-3.5 rounded-2xl border border-orange-200 dark:border-orange-950 bg-orange-50/60 dark:bg-orange-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                    className="p-3.5 rounded-2xl border border-warning-border bg-warning/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                   >
                     <div>
-                      <div className="font-semibold text-orange-900 dark:text-orange-200">{item.title}</div>
-                      {item.notes && <div className="text-slate-600 dark:text-slate-400 mt-0.5">{item.notes}</div>}
+                      <div className="font-semibold text-foreground">{item.title}</div>
+                      {item.notes && <div className="text-muted-foreground mt-0.5">{item.notes}</div>}
                     </div>
                     <div className="text-right shrink-0">
-                      <span className="font-mono font-bold text-orange-900 dark:text-orange-200">
+                      <span className="font-mono font-bold text-foreground">
                         {item.estimatedCost > 0 ? `$${item.estimatedCost.toFixed(2)}` : 'Documented ($0.00)'}
                       </span>
                     </div>
@@ -316,7 +315,7 @@ export function CustomerApprovalPortal({
                 <span className="text-xs uppercase tracking-wider text-slate-400">Total Settlement Surcharges</span>
                 <p className="text-[11px] text-slate-400 mt-0.5">Applied to credit card on file / open billing account</p>
               </div>
-              <div className="text-2xl font-mono font-bold text-amber-400 tabular-nums">
+              <div className="text-2xl font-mono font-bold text-primary-text tabular-nums">
                 ${totalSurcharges.toFixed(2)}
               </div>
             </div>
@@ -384,7 +383,7 @@ export function CustomerApprovalPortal({
                 <button
                   type="button"
                   onClick={onViewSettlement}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold hover:bg-slate-800 transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-foreground text-background text-xs font-semibold hover:opacity-90 transition-colors"
                 >
                   <Download className="size-4" />
                   View & Print Return Settlement Certificate
@@ -414,7 +413,7 @@ export function CustomerApprovalPortal({
                   required
                   value={signeeName}
                   onChange={(e) => setSigneeName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
 
@@ -436,7 +435,7 @@ export function CustomerApprovalPortal({
                   required
                   checked={acceptedTerms}
                   onChange={(e) => setAcceptedTerms(e.target.checked)}
-                  className="mt-0.5 size-4 rounded text-amber-500 focus:ring-amber-500"
+                  className="mt-0.5 size-4 rounded text-primary focus:ring-primary"
                 />
                 <span className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                   {yardProfile?.returnDisclaimer ||
@@ -447,7 +446,7 @@ export function CustomerApprovalPortal({
               <button
                 type="submit"
                 disabled={!signatureData || !acceptedTerms || !signeeName.trim() || isSubmitting}
-                className="w-full py-3.5 px-6 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-xl shadow-amber-500/25 transition-all disabled:opacity-40 flex items-center justify-center gap-2"
+                className="w-full py-3.5 px-6 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm shadow-sm transition-all disabled:opacity-40 flex items-center justify-center gap-2"
               >
                 <CheckCircle2 className="size-5" />
                 {isSubmitting ? 'Sealing & Locking Closeout...' : 'Approve Return Condition & Lock Closeout'}

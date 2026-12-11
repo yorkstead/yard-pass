@@ -46,7 +46,7 @@ export function ReturnSettlementCertificate({
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-slate-800 transition-colors shadow-md"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-foreground text-background text-xs font-bold hover:opacity-90 transition-colors shadow-md"
           >
             <Printer className="size-4" />
             Print / Save Official PDF
@@ -169,14 +169,14 @@ export function ReturnSettlementCertificate({
                 </td>
               </tr>
               {checkIn.damageAnnotations.map((item) => (
-                <tr key={item.id} className="bg-orange-50/50">
-                  <td className="p-3 font-sans font-medium text-orange-950">
+                <tr key={item.id} className="bg-warning/35">
+                  <td className="p-3 font-sans font-medium text-warning-foreground">
                     Discrepancy: {item.title} ({item.viewAngle} view)
                   </td>
                   <td className="p-3 text-slate-400">Pass (Pre-rental clean)</td>
-                  <td className="p-3 text-orange-900">{item.severity.replace('_', ' ')}</td>
+                  <td className="p-3 text-warning-foreground">{item.severity.replace('_', ' ')}</td>
                   <td className="p-3 font-sans text-slate-600">{item.notes || 'Documented shop repair'}</td>
-                  <td className="p-3 text-right font-bold text-orange-950">
+                  <td className="p-3 text-right font-bold text-warning-foreground">
                     ${item.estimatedCost.toFixed(2)}
                   </td>
                 </tr>
