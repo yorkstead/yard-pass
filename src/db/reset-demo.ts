@@ -230,6 +230,7 @@ export async function createDemoYard(): Promise<string> {
 
 export async function findActiveDemoYard(yardId: string) {
   assertDemoModeEnabled();
+  await ensureSchemaInitialized();
   const db = getDb();
   const [yard] = await db
     .select()
@@ -247,6 +248,7 @@ export async function findActiveDemoYard(yardId: string) {
 
 export async function purgeExpiredDemoYards(): Promise<number> {
   assertDemoModeEnabled();
+  await ensureSchemaInitialized();
   const db = getDb();
   const expired = await db
     .select({ id: yards.id })
@@ -264,6 +266,7 @@ export async function purgeExpiredDemoYards(): Promise<number> {
 
 export async function resetPerVisitorDemoYard(yardId: string): Promise<string> {
   assertDemoModeEnabled();
+  await ensureSchemaInitialized();
   const seedSuffix = suffix();
   const db = getDb();
 
