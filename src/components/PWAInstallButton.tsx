@@ -23,10 +23,10 @@ export function PWAInstallButton() {
       <button
         type="button"
         onClick={install}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 text-[11px] font-semibold transition-all shadow-sm"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-primary/35 bg-primary-soft hover:bg-primary/15 text-primary-text text-[11px] font-semibold transition-colors"
         title={`Install ${branding.appName} to Home Screen`}
       >
-        <Download className="size-3 text-amber-600 dark:text-amber-400" />
+        <Download className="size-3 text-primary-text" />
         <span className="hidden sm:inline">Install App</span>
       </button>
     );
@@ -39,26 +39,26 @@ export function PWAInstallButton() {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 text-[11px] font-semibold transition-all shadow-sm"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-primary/35 bg-primary-soft hover:bg-primary/15 text-primary-text text-[11px] font-semibold transition-colors"
           title="Install on iPhone / iPad"
         >
-          <Smartphone className="size-3 text-amber-600 dark:text-amber-400" />
+          <Smartphone className="size-3 text-primary-text" />
           <span className="hidden sm:inline">Install on iOS</span>
         </button>
 
         {showIOSGuide && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-            <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-150">
+            <div className="w-full max-w-sm rounded-xl bg-card border border-border p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="p-2 rounded-xl bg-amber-500/10 text-amber-600">
+                  <span className="p-2 rounded-lg bg-primary-soft text-primary-text">
                     <Smartphone className="size-4" />
                   </span>
                   <div>
-                    <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
+                    <h3 className="font-bold text-foreground text-sm">
                       Install {branding.appName} on iOS
                     </h3>
-                    <p className="text-[11px] text-slate-500">Add to iPhone or iPad Home Screen</p>
+                    <p className="text-[11px] text-muted-foreground">Add to iPhone or iPad Home Screen</p>
                   </div>
                 </div>
                 <button
