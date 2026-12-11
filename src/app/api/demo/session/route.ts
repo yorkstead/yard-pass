@@ -112,7 +112,10 @@ export async function POST(request: NextRequest) {
         { status: 503 }
       );
     }
-    console.error('Demo session creation failed.');
+    console.error(
+      'Demo session creation failed:',
+      error instanceof Error ? error.message : String(error)
+    );
     return NextResponse.json({ error: 'Unable to start a demo session.' }, { status: 500 });
   }
 }
