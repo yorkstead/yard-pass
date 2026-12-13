@@ -10,18 +10,19 @@
 - [x] Step 7: Wire config-driven branding, demo session bootstrap, and confirmed Reset Demo button in UI components
 - [x] Step 8: Add unit/route tests, clean `next.config.ts`, run `bun run verify`, and commit locally
 
-## Queued Follow-Up: Spec 002 (Client Deliverable)
-- [ ] Auth architecture: hand-rolled `scrypt` passwords + opaque DB sessions / signed HTTP-only cookies (decided 2026-12-11, replacing PIN-only auth; port from `feat/001b-real-product-foundation` Slices B–E into Spec 002)
-- [ ] `memberships` table & centralized `src/db/scoped.ts` tenant isolation layer
-- [ ] Integer-cent money columns (`*_cents bigint`) and pure `lib/settlement.ts` calculation module
-- [ ] Append-only `audit_events` table, `timestamptz` timestamps, and `GET /api/checkins/:id/verify`
-- [ ] Ordered Drizzle migrations (`drizzle/`), `db:migrate:check`, and `docs/delivery/` handoff pack
+## Spec 002 (Client Deliverable — Slices B–E Ported)
+- [x] Auth architecture: hand-rolled `scrypt` passwords + optional hashed PIN (5-fail lockout) + opaque `yp_session` DB sessions (`src/lib/auth/*`, `/api/auth/*`, `/login`)
+- [x] `memberships` table & centralized `src/db/scoped.ts` tenant isolation layer
+- [x] Integer-cent money columns (`*_cents`) and pure `src/lib/domain/{money,fees,tokens,snapshot}.ts` modules
+- [x] Private photo storage (`CacheControl: private, max-age=0, no-store`, magic-byte check, 10 MB cap, HMAC-signed `/api/media`, `/api/checkins/[id]/photos`)
+- [x] Hashed `sign_links`, linked revisions (`revision_of_id`), `audit_events`, `/sign/[token]`, and `GET /api/checkins/[id]/verify`
+- [x] Ordered Drizzle migration (`drizzle/0001_spec002_deliverable.sql`), `db:migrate:check`, `scripts/migrate.ts`, and `docs/delivery/` handoff pack
 
 ## Next Step
-Verify live demo on `yard-pass.yorkstead.com` (R2, `APP_MODE=public-demo`, light/dark/print T019 check), then start Spec 002 (porting Slices B–E from `feat/001b-real-product-foundation` onto `main` using hand-rolled `scrypt` + opaque DB sessions).
+Owner checks Cloudflare R2 `AccessDenied` token on `POST /api/upload`, purges `yard-denver-west`, and runs `bun run db:migrate` when provisioning the first client yard.
 
 ## Handoff Notes
 - Never commit `.claude/`, `.codex/`, or `.env.local`.
 - Never run `drizzle-kit push`, `drizzle-kit migrate`, `drizzle-kit drop`, or live DB reset/seed commands without explicit confirmation.
 - `bun run clean` (`next clean`) is not a valid Next.js 15 CLI command; clear `.next` with `rm -rf .next` before `tsc --noEmit` if stale route types exist from another branch.
-- `bun run verify` (`lint`, `typecheck`, `test`, `check:fictional`, `build`) passed cleanly after all edits (16 tests passing across 5 files, 0 lint errors, 0 TS errors).
+- `bun run db:migrate:check` (2 migrations) and `bun run verify` (`lint`, `typecheck`, `test` **27 pass / 0 fail** across 10 files, `check:fictional`, `build`) passed cleanly on `feat/002-client-deliverable-slices-b-e`.

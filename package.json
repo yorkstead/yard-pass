@@ -10,6 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "check:fictional": "bun run scripts/check-fictional-data.ts",
+    "db:migrate": "bun run scripts/migrate.ts",
+    "db:migrate:check": "bun run scripts/migrate.ts --check",
+    "export": "bun run scripts/export-yard.ts",
     "verify": "bun run lint && bun run typecheck && bun run test && bun run check:fictional && bun run build",
     "clean": "next clean"
   },
