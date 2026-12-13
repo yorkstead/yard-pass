@@ -1,0 +1,3 @@
+id,unit_number,serial_number,name,model,make,category,fuel_tank_capacity_gallons,fuel_type,fuel_price_per_gallon,hour_rate_overtime,standard_daily_hours,yard_location,current_meter_hours
+eq-sample-101,U-101,SN-EXAMPLE-101,Skid Steer Loader,S650,Bobcat,Earthmoving,24.00,diesel,6.50,65.00,8,Row A-1,1240.5
+eq-sample-102,U-102,SN-EXAMPLE-102,Mini Excavator,305E2,CAT,Earthmoving,21.00,diesel,6.50,75.00,8,Row A-2,890.0

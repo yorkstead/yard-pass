@@ -4,9 +4,13 @@ import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getRuntimeConfig } from '@/config/runtime';
 import { getDb, isDatabaseConfigured } from '@/db';
-import { equipmentAssets, rentalContracts, returnCheckIns } from '@/db/schema';
+import { auditEvents, equipmentAssets, rentalContracts, returnCheckIns } from '@/db/schema';
 import { mapCheckInRow } from '@/db/mappers';
+import { readStaffSession } from '@/lib/auth/session';
 import { getRequestYard } from '@/lib/demo-session';
+import { calculateSettlement, InvalidReadingError } from '@/lib/domain/fees';
+import { fromCents, toCents } from '@/lib/domain/money';
+import { snapshotHash } from '@/lib/domain/snapshot';
 import { computeServerAuditHash, isSafeMediaUrl, verifySessionToken } from '@/lib/server-auth';
 import type { DamageAnnotation, InspectionPhoto } from '@/lib/types';
 
@@ -41,6 +45,7 @@ const CreateCheckInSchema = z.object({
   signedBy: z.string().trim().max(255).optional().nullable(),
   photos: z.array(PhotoSchema).max(8).default([]),
   damageAnnotations: z.array(DamageAnnotationSchema).max(50).default([]),
+  createRevision: z.boolean().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -67,14 +72,19 @@ export async function POST(request: NextRequest) {
     }
 
     const session = verifySessionToken(request.headers.get('authorization'));
-    if ((yard.pilotModeEnabled || !config.isDemoMode) && (!session || session.yardId !== yard.id)) {
+    const staffSession = await readStaffSession(request).catch(() => null);
+    if (
+      (yard.pilotModeEnabled || !config.isDemoMode) &&
+      (!staffSession || staffSession.yardId !== yard.id) &&
+      (!session || session.yardId !== yard.id)
+    ) {
       return NextResponse.json({ error: 'Yard staff authentication required.' }, { status: 401 });
     }
 
     const techName =
       body.techName && body.techName.length > 0
         ? body.techName
-        : session?.userName || 'Yard Attendant';
+        : staffSession?.displayName || session?.userName || 'Yard Attendant';
 
     const customerSignature =
       body.customerSignature && isSafeMediaUrl(body.customerSignature)
@@ -89,7 +99,7 @@ export async function POST(request: NextRequest) {
       .where(and(eq(returnCheckIns.contractId, body.contractId), eq(returnCheckIns.yardId, yard.id)))
       .limit(1);
 
-    if (existingForContract.length > 0 && existingForContract[0].isLocked) {
+    if (existingForContract.length > 0 && existingForContract[0].isLocked && !body.createRevision) {
       return NextResponse.json(
         { error: 'This closeout record is permanently locked and cannot be edited.' },
         { status: 409 }
@@ -119,25 +129,6 @@ export async function POST(request: NextRequest) {
     const overtimeRate = Number(yard.defaultOvertimeHourlyRate);
     const tankCap = Number(equipment.fuelTankCapacityGallons);
 
-    const fuelDeficitGallons = Number(
-      (tankCap * Math.max(0, (100 - body.returnFuelPercent) / 100)).toFixed(2)
-    );
-    const fuelCost = Number((fuelDeficitGallons * fuelRate).toFixed(2));
-
-    const hoursUsed = Math.max(0, body.returnMeterHours - Number(contract.outgoingMeterHours));
-    const hourOverage = Number(Math.max(0, hoursUsed - Number(contract.maxContractHours)).toFixed(1));
-    const hourCost = Number((hourOverage * overtimeRate).toFixed(2));
-
-    const safePhotos: InspectionPhoto[] = body.photos
-      .filter((p) => isSafeMediaUrl(p.url))
-      .map((p) => ({
-        viewAngle: p.viewAngle,
-        label: p.label,
-        url: p.url,
-        timestamp: p.timestamp,
-        hasDamage: p.hasDamage,
-      }));
-
     const safeAnnotations: DamageAnnotation[] = body.damageAnnotations.map((a) => ({
       id: a.id || `pin-${Date.now()}`,
       xPercent: a.xPercent,
@@ -149,15 +140,82 @@ export async function POST(request: NextRequest) {
       estimatedCost: a.estimatedCost,
     }));
 
-    const damageTotalCost = Number(
-      safeAnnotations.reduce((sum, item) => sum + item.estimatedCost, 0).toFixed(2)
-    );
+    const damageCents = safeAnnotations.reduce((sum, item) => sum + toCents(item.estimatedCost), 0);
+    const rateSnapshot = {
+      fuelTankCapacityGallons: tankCap,
+      fuelPriceCentsPerGallon: toCents(fuelRate),
+      hourRateCentsPerHour: toCents(overtimeRate),
+      checkoutFuelPercent: contract.outgoingFuelPercent,
+      maxContractHours: Number(contract.maxContractHours),
+    };
+
+    let settlement;
+    try {
+      settlement = calculateSettlement(
+        rateSnapshot,
+        {
+          checkoutMeterHours: Number(contract.outgoingMeterHours),
+          returnMeterHours: body.returnMeterHours,
+          returnFuelPercent: body.returnFuelPercent,
+        },
+        damageCents
+      );
+    } catch (err) {
+      if (err instanceof InvalidReadingError) {
+        return NextResponse.json({ error: err.message }, { status: 400 });
+      }
+      throw err;
+    }
+
+    const fuelDeficitGallons = settlement.fuelDeficitGallons;
+    const fuelCost = fromCents(settlement.fuelCents);
+    const hourOverage = settlement.hourOverage;
+    const hourCost = fromCents(settlement.hourCents);
+    const damageTotalCost = fromCents(settlement.damageCents);
+
+    const safePhotos: InspectionPhoto[] = body.photos
+      .filter((p) => isSafeMediaUrl(p.url))
+      .map((p) => ({
+        viewAngle: p.viewAngle,
+        label: p.label,
+        url: p.url,
+        timestamp: p.timestamp,
+        hasDamage: p.hasDamage,
+      }));
 
     const nowStamp = new Date().toISOString().replace('T', ' ').slice(0, 16);
     const isSignedOnGlass = body.approvalMethod === 'tech_on_glass' && Boolean(customerSignature);
-    const checkInId = existingForContract[0]?.id || `chk-${Date.now()}`;
-    const accessToken =
-      existingForContract[0]?.accessToken || `yp_tok_${crypto.randomBytes(12).toString('hex')}`;
+    const latestExisting = existingForContract[0];
+    const isRevision = Boolean(latestExisting?.isLocked && body.createRevision);
+    const checkInId = isRevision
+      ? `chk-${Date.now()}`
+      : latestExisting?.id || `chk-${Date.now()}`;
+    const accessToken = isRevision
+      ? `yp_tok_${crypto.randomBytes(12).toString('hex')}`
+      : latestExisting?.accessToken || `yp_tok_${crypto.randomBytes(12).toString('hex')}`;
+
+    const computedSnapshotHash = snapshotHash({
+      checkInId,
+      readings: {
+        returnMeterHours: body.returnMeterHours,
+        returnFuelPercent: body.returnFuelPercent,
+      },
+      money: {
+        fuelCents: settlement.fuelCents,
+        hourCents: settlement.hourCents,
+        damageCents: settlement.damageCents,
+        totalCents: settlement.totalCents,
+      },
+      damageItems: safeAnnotations.map((a) => ({
+        viewAngle: a.viewAngle,
+        xPercent: a.xPercent,
+        yPercent: a.yPercent,
+        severity: a.severity,
+        title: a.title,
+        estimatedCostCents: toCents(a.estimatedCost),
+      })),
+      photos: [],
+    });
 
     const auditHash = isSignedOnGlass
       ? computeServerAuditHash({
@@ -200,16 +258,35 @@ export async function POST(request: NextRequest) {
       isLocked: isSignedOnGlass,
       lockedAt: isSignedOnGlass ? nowStamp : null,
       auditHash,
+      fuelCents: settlement.fuelCents,
+      hourCents: settlement.hourCents,
+      damageCents: settlement.damageCents,
+      totalCents: settlement.totalCents,
+      rateSnapshot,
+      snapshotHash: computedSnapshotHash,
+      revisionOfId: isRevision ? latestExisting.id : latestExisting?.revisionOfId ?? null,
+      revisionNumber: isRevision ? (latestExisting.revisionNumber ?? 1) + 1 : latestExisting?.revisionNumber ?? 1,
     };
 
     const [saved] =
-      existingForContract.length > 0
+      !isRevision && existingForContract.length > 0
         ? await db
             .update(returnCheckIns)
             .set(recordValues)
             .where(eq(returnCheckIns.id, checkInId))
             .returning()
         : await db.insert(returnCheckIns).values(recordValues).returning();
+
+    await db.insert(auditEvents).values({
+      id: `aud-${crypto.randomUUID()}`,
+      yardId: yard.id,
+      checkInId: saved.id,
+      actorUserId: staffSession?.userId ?? null,
+      actorType: 'staff',
+      eventType: isSignedOnGlass ? 'checkin_signed_on_glass' : isRevision ? 'checkin_revision_created' : 'checkin_saved',
+      snapshotHash: computedSnapshotHash,
+      payloadJson: { totalCents: settlement.totalCents, revisionNumber: saved.revisionNumber },
+    });
 
     await db
       .update(rentalContracts)

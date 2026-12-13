@@ -58,22 +58,11 @@ export async function uploadPhotoToR2({
       Key: key,
       Body: buffer,
       ContentType: contentType,
-      CacheControl: 'private, max-age=3600',
+      CacheControl: 'private, max-age=0, no-store',
     })
   );
 
-  let url: string;
-  const configuredPublic = process.env.R2_PUBLIC_URL?.trim();
-  // .r2.cloudflarestorage.com is the private S3 API endpoint which rejects unsigned browser GET requests with 400.
-  // Use public CDN/custom domain if configured; otherwise use the /api/media proxy.
-  if (configuredPublic && !configuredPublic.includes('.r2.cloudflarestorage.com')) {
-    const base = configuredPublic.replace(/\/$/, '');
-    url = `${base}/${key}`;
-  } else {
-    url = `/api/media?key=${encodeURIComponent(key)}`;
-  }
-
-  return { url, key };
+  return { url: `/api/media?key=${encodeURIComponent(key)}`, key };
 }
 
 export async function getPhotoFromR2(key: string) {
